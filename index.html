@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050e29">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <script>window.openedAt=Date.now()</script>
+  <title>隔着山海，和你看同一场烟花 · 致邰玉琼</title>
+  <link rel="icon" href="assets/star.svg">
+  <link rel="preload" href="assets/letter.webp" as="image">
+  <link rel="preload" href="assets/wide.webp" as="image" media="(min-aspect-ratio: 9/10)">
+  <link rel="preload" href="assets/tall.webp" as="image" media="(max-aspect-ratio: 9/10)">
+  <link rel="stylesheet" href="style.css">
+  <script src="night.js" defer></script>
+  <script src="pyro.js" defer></script>
+  <script src="sound.js" defer></script>
+  <script src="story.js" defer></script>
+  <script src="assets/sounds.js" async></script>
+</head>
+<body data-scene="cover">
+  <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="spark" viewBox="0 0 40 40">
+        <path d="M20 0Q21.2 18.8 38 20Q21.2 21.2 20 40Q18.8 21.2 2 20Q18.8 18.8 20 0" fill="currentColor"/>
+        <path d="M11 11 29 29M11 29 29 11" stroke="currentColor" stroke-width=".85"/>
+      </symbol>
+      <symbol id="next" viewBox="0 0 30 20">
+        <path d="M1 10h26m-8-6q3 4.5 9 6-6 1.5-9 6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15"/>
+      </symbol>
+      <symbol id="heart" viewBox="0 0 60 54">
+        <path d="M30 51C26 45 3 32 3 16 3 0 23-2 30 13 37-2 57 0 57 16 57 32 34 45 30 51Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="spray" viewBox="0 0 90 30">
+        <path d="M0 15Q47 15 72 15" stroke="currentColor" stroke-width=".7" fill="none"/>
+        <path d="m53 11 3 4-3 4-3-4zM76 4Q77 14 85 15Q77 16 76 26Q75 16 67 15Q75 14 76 4Z" fill="currentColor"/>
+        <circle cx="62" cy="15" r="1" fill="currentColor"/>
+      </symbol>
+      <symbol id="love-letter" viewBox="0 0 36 28">
+        <path d="M2 3h32v22H2zM2 3l16 13L34 3M2 25l11-13m10 0 11 13" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.5"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="world" aria-hidden="true">
+    <canvas id="land"></canvas>
+    <canvas id="sky"></canvas>
+    <canvas id="fire"></canvas>
+    <canvas id="water"></canvas>
+    <div id="veil"></div>
+  </div>
+  <div class="edition" aria-hidden="true">
+    <svg class="emblem" viewBox="0 0 45 42">
+      <use href="#spark" x="5" y="0" width="33" height="38"/>
+      <use href="#spark" x="29" y="1" width="11" height="13"/>
+      <path d="M12 21C-10 40 29 28 40 16Q46 9 31 14" stroke="currentColor" stroke-width=".85" fill="none"/>
+      <circle cx="11" cy="12" r="1.05" fill="currentColor"/>
+    </svg>
+    <span>2027 <b>·</b> 01 <b>·</b> 01</span>
+  </div>
+  <button id="audio" aria-label="开启声音" aria-pressed="false" title="开启声音">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <g class="bars" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M10 17v6"/><path d="M15 13v14"/><path d="M20 10v20"/><path d="M25 14v12"/><path d="M30 17v6"/>
+      </g>
+      <path class="mute" d="M9 9l22 22" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <main id="story">
+    <section id="cover" class="scene current" aria-label="一封来自远方的信">
+      <h1 class="dedication">
+        <span class="to">To</span>
+        <button class="name">邰玉琼</button>
+        <svg class="hand-heart" viewBox="0 0 68 55" aria-hidden="true">
+          <path d="M29 43C17 30 4 21 7 11C10 1 24 6 27 20C32 6 49 -5 52 7C56 23 28 43 20 48C27 43 42 33 62 32" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+      </h1>
+      <div class="hover-space">
+        <button class="envelope" aria-label="拆开来自远方的信">
+          <span class="folds">
+            <span class="pocket"></span>
+            <span class="sheet"><span>宝宝，见字如面。</span><svg><use href="#heart"/></svg></span>
+            <span class="paper-front"></span>
+            <span class="flap"><span class="under"></span></span>
+            <span class="seal"></span>
+            <span class="whole"></span>
+            <svg class="shine"><use href="#spark"/></svg>
+            <svg class="shine second"><use href="#spark"/></svg>
+          </span>
+        </button>
+      </div>
+      <div class="preface"><p>有一封来自远方的信，</p><p>想在新年的第一刻，亲手交给你。</p></div>
+      <button id="open" class="gilt primary"><svg class="letter-icon" aria-hidden="true"><use href="#love-letter"/></svg>轻触，拆开我的想念</button>
+    </section>
+
+    <section id="overture" class="scene" hidden aria-label="见字如面">
+      <div class="cinema">
+        <div class="ornament"><svg><use href="#spray"/></svg><svg class="ico"><use href="#love-letter"/></svg><svg><use href="#spray"/></svg></div>
+        <div class="verses" aria-live="polite"></div>
+        <div class="passage"></div>
+        <button class="gilt advance" hidden>和我一起跨年 <svg><use href="#next"/></svg></button>
+      </div>
+    </section>
+
+    <section id="time" class="scene" hidden aria-label="我们相爱的时间">
+      <div class="clock-sky" aria-hidden="true"></div>
+      <h2>原来，我们已经相爱了这么久</h2>
+      <button class="timer" aria-label="恋爱计时器"></button>
+      <p class="date">2026.11.29 &nbsp; 22:55 <i>—</i> <em>Forever</em></p>
+      <div class="verses" aria-live="polite"></div>
+      <div class="passage"></div>
+      <button class="gilt advance" hidden>去看属于我们的烟花 <svg><use href="#next"/></svg></button>
+    </section>
+
+    <section id="match" class="scene" hidden aria-label="亲手点燃烟花">
+      <div class="wish">
+        <h2><button class="name">邰玉琼</button>，许个愿吧。</h2>
+        <p>然后，亲手点亮我们的新年。</p>
+      </div>
+      <div class="igniter" aria-hidden="true">
+        <img id="rocket" src="assets/rocket.webp" alt="" draggable="false">
+        <svg id="prop" viewBox="0 0 320 244">
+          <defs>
+            <linearGradient id="wand" x2="1" y2=".2">
+              <stop stop-color="#ffde98"/><stop offset="1" stop-color="#716070"/>
+            </linearGradient>
+          </defs>
+          <path id="fuse" d="M224 143C195 144 235 197 201 195S193 138 151 146" stroke="#bc814c" stroke-linecap="round" stroke-width="3.15" fill="none"/>
+          <path id="cord" d="M224 143C195 144 235 197 201 195S193 138 151 146" stroke="#ffe7a7" stroke-width="2.2" fill="none" stroke-dasharray="1.4 2.6" opacity=".86"/>
+          <g id="wand-body" stroke-linecap="round">
+            <path d="M224 143 306 237" stroke="url(#wand)" stroke-width="2.8"/>
+            <path d="M224 143 258 182" stroke="#b37b4e" stroke-width="5.2"/>
+            <path d="M224 143 258 182" stroke="#f9d99b" stroke-width="3.5" stroke-dasharray=".8 2.1"/>
+            <circle cx="224" cy="143" r="3" fill="#fff3c8"/>
+          </g>
+        </svg>
+      </div>
+      <button class="hold" id="ignite">
+        <span class="ring"><svg class="icon"><use href="#spark"/></svg></span>
+        <span class="hold-text">长按，点燃烟花</span>
+      </button>
+    </section>
+
+    <section id="countdown" class="scene" hidden aria-label="北京时间跨年倒计时">
+      <div class="zero">
+        <h2><button class="name">邰玉琼</button>，许个愿吧。</h2>
+        <time id="seconds"></time><p>北京时间 · 一起迎接 2027</p>
+      </div>
+    </section>
+    <section id="show" class="scene" hidden aria-label="隔着山海，和你看同一场烟花">
+      <div id="subtitle" aria-live="polite"></div>
+      <button class="name" id="sky-name" aria-label="邰玉琼" hidden></button>
+      <div id="freedom" hidden>
+        <p>轻触夜空，再放一朵烟花</p>
+        <button class="gilt" id="read">读一读我的情书 <svg><use href="#next"/></svg></button>
+        <button class="link" id="rewind" hidden>从拆信开始</button>
+      </div>
+    </section>
+
+    <section id="letter" class="scene" hidden aria-label="写给邰玉琼的新年情书" tabindex="0">
+      <article>
+        <div class="paper-head"><svg><use href="#spark"/></svg><i>2027</i><svg><use href="#spark"/></svg></div>
+        <div id="lines"></div>
+        <div class="paper-end"><svg><use href="#heart"/></svg></div>
+        <button id="after-letter" class="gilt">还有一句话，想对你说 <svg><use href="#next"/></svg></button>
+      </article>
+    </section>
+
+    <section id="hug" class="scene" hidden aria-label="隔着屏幕的拥抱">
+      <div class="hug-ask">
+        <p>最后，还有一个小小的请求。</p>
+        <h2>可以隔着屏幕，抱抱我吗？</h2>
+      </div>
+      <button class="hold" id="embrace">
+        <span class="ring"><svg class="icon"><use href="#heart"/></svg></span>
+        <span class="hold-text">长按，给我一个拥抱</span>
+      </button>
+      <div class="held" aria-live="polite" hidden>
+        <h2>抱到你啦。</h2>
+        <p>好像有点舍不得松开了。</p>
+        <p>那就再抱一会儿吧。</p>
+      </div>
+    </section>
+
+    <section id="ending" class="scene" hidden aria-label="山海有距离，爱意没有">
+      <h2><button class="name">邰玉琼</button>，新年快乐。</h2>
+      <p>山海有距离，爱意没有。</p>
+      <p>2027，以及以后的每一年，<br>我都想和你一起。</p>
+      <button class="timer" aria-label="恋爱计时器"></button>
+      <div class="replay">
+        <button class="link" id="again-show"><svg><use href="#spark"/></svg>再看一次烟花</button>
+        <button class="link" id="again-letter"><svg><use href="#love-letter"/></svg>再读一遍情书</button>
+      </div>
+    </section>
+  </main>
+
+  <canvas id="magic" aria-hidden="true"></canvas>
+  <div id="whisper" role="status" aria-live="polite"></div>
+  <div id="curtain" aria-hidden="true"></div>
+  <noscript>打开浏览器里的 JavaScript，就能拆开这封信了。</noscript>
+</body>
+</html>
