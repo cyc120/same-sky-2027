@@ -68,9 +68,14 @@ body:is(.busy,[data-gift]) #starmap {visibility:hidden;opacity:0;pointer-events:
   #ticket-stub{width:96%}
   #ending #end-gifts{font-size:min(4vw,17px)}
 }
+/* On short notched phones the reserved status bar occupies the space
+   between the heading and the pulse star. Give the star its own tap area. */
+@media (max-height:806px) and (orientation:portrait), (max-height:888px) and (min-aspect-ratio:1/2) and (orientation:portrait){
+  #secret-star{top:calc(var(--top) + 2px);right:calc(var(--side) + 49px)}
+  #starmap{text-shadow:0 0 3px #06102a,0 1px 6px #010719,0 0 18px #020923}
+}
 @media(max-height:680px) and (orientation:portrait){
   #daily-drop{top:auto;bottom:var(--bottom)}
-  #secret-star{top:calc(var(--top) + 2px);right:calc(var(--side) + 49px)}
   #ending{padding-top:calc(15 * var(--h));gap:calc(1.25 * var(--h))}
   #water-letter{top:47%}
 }
@@ -78,10 +83,10 @@ body:is(.busy,[data-gift]) #starmap {visibility:hidden;opacity:0;pointer-events:
   #starmap i{display:none}
   #starmap{gap:3px;letter-spacing:.09em}
   #secret-star{top:9%;right:17%}
-  #daily-drop{top:auto;left:3.2%;bottom:3%;font-size:13px;padding:.1em .22em}
+  #daily-drop{top:auto;left:max(3.2%,var(--side));bottom:max(3%,var(--bottom));font-size:13px;padding:.1em .22em}
   #daily-drop:before,#daily-drop:after{display:none}
   #daily-drop i{right:-2px}
-  #join-live{left:2.2%;top:auto;bottom:4%;font-size:12px}
+  #join-live{left:var(--side);top:auto;bottom:max(4%,var(--bottom));font-size:12px}
   #water-letter{top:60%;left:12%}
   #ending{gap:calc(.89 * var(--h));padding-top:calc(19 * var(--h))}
   #ending #end-gifts{min-height:25px;padding:.08em .4em;font-size:13px}
