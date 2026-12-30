@@ -1,8 +1,8 @@
-@font-face{font-family:Song;src:url(assets/serif.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Pen;src:url(assets/pen.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Brush;src:url(assets/brush.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Script;src:url(assets/script.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Roman;src:url(assets/roman.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Song;src:url(assets/serif.woff2?v=1230) format("woff2");font-display:swap}
+@font-face{font-family:Pen;src:url(assets/pen.woff2?v=1230) format("woff2");font-display:swap}
+@font-face{font-family:Brush;src:url(assets/brush.woff2?v=1230) format("woff2");font-display:swap}
+@font-face{font-family:Script;src:url(assets/script.woff2?v=1230) format("woff2");font-display:swap}
+@font-face{font-family:Roman;src:url(assets/roman.woff2?v=1230) format("woff2");font-display:swap}
 :root {
   --gold:#ffe3ad; --ivory:#fff8ee;
   --h:1vh; --v:1vmin;
@@ -77,7 +77,7 @@ body:is([data-scene=show],[data-scene=letter]) .edition{opacity:0}
 .scene.current button{pointer-events:auto}
 body.busy .scene.current button{pointer-events:none}
 .scene .name{display:inline;vertical-align:baseline;position:relative}
-.name::after{content:"";position:absolute;inset:-.3em -.1em}
+.name::after{content:"";position:absolute;inset:-.3em 0}
 .name:hover{color:#fff4da}
 .gilt{
   position:relative;border-radius:100px;
@@ -399,3 +399,6 @@ body[data-scene=letter].love #magic{opacity:1}
 }
 
 #seconds{font-variant-numeric:lining-nums tabular-nums}
+/* The five main chapters stay usable if an optional layer is unavailable. */
+body:not(.gifts-ready) :is(#daily-drop,#secret-star,#starmap i,#ticket-stub,#end-gifts,#water-letter){display:none!important}
+body:not(.gifts-ready) #starmap{pointer-events:none}

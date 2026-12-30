@@ -95,12 +95,29 @@ const Soundtrack=(()=>{
     w.gain.gain.setTargetAtTime(0,ctx.currentTime,.052);
     w.source.stop(ctx.currentTime+.25);
   }
+  // Two short, soft low-frequency thumps, mixed through the existing mute switch.
+  function heartbeat(volume=.8){
+    if(!ctx||!wanted||document.hidden||ctx.state!=='running')return;
+    for(const [delay,hz,life,level] of [[0,118,.19,.35],[.176,142,.125,.235]]){
+      const at=ctx.currentTime+delay;
+      const pulse=ctx.createOscillator(),env=ctx.createGain();
+      pulse.type='sine';
+      pulse.frequency.setValueAtTime(hz,at);
+      pulse.frequency.exponentialRampToValueAtTime(hz*.56,at+life);
+      env.gain.setValueAtTime(.0001,at);
+      env.gain.exponentialRampToValueAtTime(level*volume,at+.014);
+      env.gain.exponentialRampToValueAtTime(.0001,at+life);
+      pulse.connect(env);env.connect(master);
+      pulse.onended=()=>{pulse.disconnect();env.disconnect()};
+      pulse.start(at);pulse.stop(at+life+.01);
+    }
+  }
   return {
     get ready(){return ready.size},
     get enabled(){return wanted},
     get state(){return ctx?.state||'unloaded'},
     fuse(){stopFuse();wick=play('fuse',1,.95)},
-    stopFuse,
+    stopFuse,heartbeat,
     launch(scale=1){
       if(!ctx)return;
       const now=ctx.currentTime;

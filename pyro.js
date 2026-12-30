@@ -1,7 +1,17 @@
 'use strict';
 const Fireworks = ((N)=>{
-  const {rand,clamp,ease,TAU,light,flare,canvas,point}=N;
-  const {sin,cos,sqrt,pow,exp,random,max,min,abs,PI,ceil,floor} = Math;
+  const {clamp,ease,TAU,light,flare,canvas,point}=N;
+  const {sin,cos,sqrt,pow,exp,max,min,abs,PI,ceil,floor} = Math;
+  // Scheduled shells have independent random streams. Their shape, palette and
+  // trajectory cannot be changed by another phone's refresh rate or touches.
+  let random=Math.random;
+  const rand=(lo,hi)=>lo+(hi-lo)*random();
+  function seeded(number,run){
+    const previous=random;
+    let state=(20270101+Math.imul(1103,number))>>>0;
+    random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+    try{return run()}finally{random=previous}
+  }
   const surface=N.fire;
   const trails=canvas(1);
   const colors={
@@ -63,9 +73,9 @@ const Fireworks = ((N)=>{
       surface.drawImage(puff,p.x-r,p.y-r,2*r,2*r);
     }
   }
-  function after(sec,perform){
-    scheduled.push({at:N.t+sec,perform});
-  }
+  const playhead=()=>film?.epoch!=null?max(0,(Date.now()-film.epoch)/1000):N.t-(film?.start||0);
+  const clock=()=>film?.epoch!=null?playhead():N.t;
+  function after(sec,perform){scheduled.push({at:clock()+sec,perform})}
   function spark(x,y,color,vx,vy,life,r,gravity,drag=1.2){
     if(embers.length>2100*N.quality)return;
     embers.push({x,y,color,vx,vy,life,r,gravity,age:0,frequency:rand(8,40),drag,seed:rand(0,TAU)});
@@ -122,6 +132,16 @@ const Fireworks = ((N)=>{
     const sx=options.start?.x??clamp(tx+rand(-.12,.12)*W,W*.13,W*.87),sy=options.start?.y??base;
     const life=options.flight||rand(.92,1.19);
     const shell={x:sx,y:sy,startX:sx,startY:sy,tx,ty,size,kind,age:0,life,drift:rand(-.05,.05)*S,options};
+    if(options.hit!=null&&film){
+      shell.age=clamp(playhead()-options.hit+life,0,life);
+      if(shell.age>=life-.001){
+        explode(shell,max(0,playhead()-options.hit));
+        return;
+      }
+      const q=shell.age/life;
+      shell.x+= (tx-sx)*q*(1.65-.65*q)+shell.drift*sin(q*PI);
+      shell.y+= (ty-sy)*q*(1.65-.65*q);
+    }
     shells.push(shell);
     Soundtrack.launch(size*3.8);
     if(!options.start)light(trails,sx,sy,33*unit,'#ffb65c',.88);
@@ -168,9 +188,30 @@ const Fireworks = ((N)=>{
       }
     }
   }
+  function explode(p,late=0){
+    if(late>2.7)return;
+    const first=stars.length;
+    const run=()=>burst(p.tx,p.ty,p.size*S,p.kind,{...p.options,late});
+    if(p.options.seed!=null)seeded(p.options.seed,run);else run();
+    if(late>.06){
+      // On re-entry reconstruct only the visible embers of a missed shell.
+      for(let i=first;i<stars.length;i++)stars[i].catchup=late;
+    }
+  }
   function ascend(dt){
     for(let i=shells.length-1;i>=0;i--){
-      const p=shells[i];p.age+=dt;
+      const p=shells[i],previousAge=p.age;
+      p.age=p.options.hit!=null&&film?max(0,playhead()-p.options.hit+p.life):p.age+dt;
+      // A suspended tab can come back several cues further into the live show.
+      // Never draw the flight across the time the viewer was away.
+      if(abs(p.age-previousAge)>.14){
+        if(p.age>=p.life){
+          shells.splice(i,1);explode(p,p.age-p.life);continue;
+        }
+        const before=clamp((p.age-.016)/p.life),f=before*(1.65-.65*before);
+        p.x=p.startX+(p.tx-p.startX)*f+p.drift*sin(before*PI)+sin(before*26)*unit;
+        p.y=p.startY+(p.ty-p.startY)*f;
+      }
       const q=clamp(p.age/p.life),travel=q*(1.65-.65*q);
       const endX=p.startX+(p.tx-p.startX)*travel+p.drift*sin(q*PI)+sin(q*26)*unit;
       const endY=p.startY+(p.ty-p.startY)*travel;
@@ -195,7 +236,7 @@ const Fireworks = ((N)=>{
       light(surface,p.x,p.y,16*unit,'#fff399',1);
       flare(surface,p.x,p.y,rand(11,21)*unit,'#fff2bc');
       if(q===1){
-        shells.splice(i,1);burst(p.tx,p.ty,p.size*S,p.kind,p.options);
+        shells.splice(i,1);explode(p,max(0,p.age-p.life));
       }
     }
   }
@@ -214,9 +255,11 @@ const Fireworks = ((N)=>{
     const color=tint(kind);
     const intensity=clamp(r/S*3.4,.43,1.18);
     const size=unit*(intensity*.5+.5);
-    flash(x,y,r,color,intensity);
-    Soundtrack.boom(intensity*(opts.soft?.5:1));
-    glitter(x,y,77*intensity,r*.7,kind,.91,65*unit);
+    if(!(opts.late>.15)){
+      flash(x,y,r,color,intensity);
+      Soundtrack.boom(intensity*(opts.soft?.5:1));
+      glitter(x,y,77*intensity,r*.7,kind,.91,65*unit);
+    }
     if(isHeart){
       // Place two shells on opposing trajectories and keep the contour distinct during drift.
       const count=floor(N.quality*detail*230);
@@ -262,7 +305,7 @@ const Fireworks = ((N)=>{
       }
       streamer(x,y,vx,vy,c,end,life,weight,drag,gravity,kind);
     }
-    if(layer||opts.big){
+    if((layer||opts.big)&&!(opts.late>.32)){
       after(.32,()=>{
         const n=floor(110*N.quality*detail);
         for(let i=0;i<n;i++){
@@ -272,7 +315,7 @@ const Fireworks = ((N)=>{
         flash(x,y,r*.48,'#ffdeab',.69);
       });
     }
-    if((kind==='bloom'||kind==='violet'||opts.big)&&!opts.soft){
+    if((kind==='bloom'||kind==='violet'||opts.big)&&!opts.soft&&!(opts.late>.6)){
       // Delayed crackle clusters break at the tips of the larger shells.
       const clusters=opts.big?13:7;
       const offset=random()*TAU;
@@ -298,8 +341,10 @@ const Fireworks = ((N)=>{
       }
     }
   }
-  function moveStars(dt){
+  function moveStars(step){
     for(let i=stars.length-1;i>=0;i--){
+      const dt=step+(stars[i].catchup||0);
+      stars[i].catchup=0;
       const p=stars[i],age=p.age+=dt,u=age/p.life;
       if(u>=1||p.y>base+21){
         stars.splice(i,1);continue;
@@ -321,7 +366,7 @@ const Fireworks = ((N)=>{
       const r=p.r*(.67+.33*burn);
       const color=age>.43+p.seed*.092?p.end:p.color;
       const shine=gold?1.12:1;
-      if(!heart||age<.91){
+      if(dt<.16&&(!heart||age<.91)){
         const opacity=heart?.36:age>.38?.75:.93;
         streak(trails,priorX,priorY,p.x,p.y,color,r*1.05,opacity*a);
         if(qualityRich()&&p.r>.95*unit&&age<1.29)
@@ -334,7 +379,7 @@ const Fireworks = ((N)=>{
         if(twinkle>.14||age<.35)point(surface,p.x,p.y,r*.69,'#fffbe0',a*.98);
         if(twinkle>.974&&p.r>unit*1.08)flare(surface,p.x,p.y,r*7.6,color,a);
       }
-      if(age>.055&&random()<dt*(gold?17:heart?4:7)*N.quality*burn){
+      if(dt<.16&&age>.055&&random()<dt*(gold?17:heart?4:7)*N.quality*burn){
         const scatter=heart?9:15;
         const scale=rand(.06,.22);
         const jitter=rand(-1.5,1.5)*unit;
@@ -491,26 +536,27 @@ const Fireworks = ((N)=>{
       const center=.5*W+direction*sep;
       launch(center/W,.325,radius/S,direction===-1?'heart':'goldheart',{
         start:{x:W*.5+direction*min(.115*W,.22*H),y:base},flight:1.15,
-        shift:direction*(radius*.93-sep)
+        shift:direction*(radius*.93-sep),hit:17.42,seed:500+direction
       });
     }
   }
-  function start({immediate=false,origin=null,finish}={}){
+  function start({immediate=false,origin=null,finish,epoch=null}={}){
     reset();
     const initial=immediate?0:1.08;
-    film={start:N.t+initial,finish};
+    film={start:N.t+initial,finish,epoch,last:epoch==null?-initial:max(0,(Date.now()-epoch)/1000)};
+    const cue=(at,perform,tail=.18)=>scheduled.push({at:epoch==null?film.start+at:at,perform,tail});
     const radius=min(W*.378,H*.336)/S;
-    if(immediate)burst(W*.5,H*.335,S*radius,'willow',{big:true});
-    else launch(.5,.335,radius,'willow',{big:true,flight:initial,start:origin});
-    for(const [hit,x,y,size,kind] of score){
-      const flight=rand(.92,1.18);
-      after(hit-flight+initial,()=>launch(x,y,size*(N.mobile?1.105:1),kind,{flight}));
+    if(immediate)explode({tx:W*.5,ty:H*.335,size:radius,kind:'willow',options:{big:true,seed:1}},playhead());
+    else launch(.5,.335,radius,'willow',{big:true,flight:initial,start:origin,seed:1,hit:0});
+    for(const [index,[hit,x,y,size,kind]] of score.entries()){
+      const flight=.93+((index*13+9)%24)*.01;
+      cue(hit-flight,()=>seeded(100+index,()=>launch(x,y,size*(N.mobile?1.105:1),kind,{flight,hit,seed:200+index})),flight+2.7);
     }
-    after(16.27+initial,twin);
-    after(22.34+initial,()=>{fan(.27,.171,11,-.11);fan(.73,.171,11,.11)});
-    after(23.75+initial,()=>{fan(.39,.236,13,.16);fan(.61,.236,13,-.16)});
-    after(25.38+initial,()=>{fan(.17,.19,10,.22);fan(.5,.275,15);fan(.83,.19,10,-.22)});
-    after(18.96+initial,()=>glitter(W*.5,H*.356,128,S*.33,'heart',1.36,48));
+    cue(16.27,()=>seeded(499,twin),3.85);
+    cue(22.34,()=>{fan(.27,.171,11,-.11);fan(.73,.171,11,.11)});
+    cue(23.75,()=>{fan(.39,.236,13,.16);fan(.61,.236,13,-.16)});
+    cue(25.38,()=>{fan(.17,.19,10,.22);fan(.5,.275,15);fan(.83,.19,10,-.22)});
+    cue(18.96,()=>glitter(W*.5,H*.356,128,S*.33,'heart',1.36,48));
     // Load the font before sampling it, away from the first and last bursts.
     if(document.fonts){
       Promise.all([document.fonts.load('400 60px Pen','邰玉琼新年快乐'),document.fonts.load('500 64px Roman','2027')])
@@ -518,14 +564,28 @@ const Fireworks = ((N)=>{
     }
   }
   function animation(dt){
-    for(let i=scheduled.length-1;i>=0;i--){
-      if(N.t>=scheduled[i].at)scheduled.splice(i,1)[0].perform();
+    const elapsed=film?playhead():0;
+    if(film?.epoch!=null){
+      const gap=elapsed-film.last;
+      film.last=elapsed;
+      if(gap>.38){
+        dt=clamp(gap,.001,4.5);
+        trails.clearRect(0,0,W,H);
+        moveStars(dt);moveEmbers(dt);fanning(dt);drawSmoke(dt);illuminate(dt);
+        dt=.001;
+        trails.clearRect(0,0,W,H);
+      }else dt=clamp(gap,0,.38);
     }
-    const elapsed=film?N.t-film.start:0;
+    const current=clock();
+    for(let i=scheduled.length-1;i>=0;i--){
+      if(current<scheduled[i].at)continue;
+      const event=scheduled.splice(i,1)[0];
+      if(current-event.at<=(event.tail??.35))event.perform();
+    }
     if(film&&elapsed>=28.45&&!words)words=typeStars();
     if(film&&elapsed>=42.55){
       const finish=film.finish;
-      film=null;words=null;
+      reset();
       finish?.();
     }
     const active=!!(shells.length||comets.length||stars.length||embers.length||lights.length||smoke.length||words);
@@ -570,7 +630,8 @@ const Fireworks = ((N)=>{
   resize();N.drawFire=animation;
   return {
     start,reset,resize,launch,fuse,manual,after,burst,
-    get elapsed(){return film?N.t-film.start:null},
+    get elapsed(){return film?playhead():null},
+    get live(){return film?.epoch!=null},
     get running(){return !!film},
     get activeCount(){return shells.length+stars.length+embers.length+comets.length},
   };

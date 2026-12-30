@@ -392,7 +392,7 @@ const Night = (() => {
     sky.clearRect(0,0,W,H);magic.clearRect(0,0,W,H);
     sky.globalAlpha=1;magic.globalAlpha=1;
     drawStars();drawDust();
-    if(scene==='cover')orbit();
+    if(scene==='cover'&&!night.visiting)orbit();
     night.onFrame?.(t,dt,dx,dy);
     night.drawFire?.(dt);
     sparks(dt);
