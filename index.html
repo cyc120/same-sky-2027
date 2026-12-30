@@ -9,17 +9,14 @@
   <script>window.openedAt=Date.now()</script>
   <title>隔着山海，和你看同一场烟花 · 致邰玉琼</title>
   <link rel="icon" href="assets/star.svg">
-  <link rel="preload" href="assets/letter.webp" as="image">
-  <link rel="preload" href="assets/wide.webp" as="image" media="(min-aspect-ratio: 9/10)">
-  <link rel="preload" href="assets/tall.webp" as="image" media="(max-aspect-ratio: 9/10)">
-  <link rel="stylesheet" href="style.css?v=1230">
-  <link rel="stylesheet" href="evening.css?v=1230">
-  <script src="night.js?v=1230" defer></script>
-  <script src="pyro.js?v=1230" defer></script>
-  <script src="sound.js?v=1230" defer></script>
-  <script src="gifts.js?v=1230" defer></script>
-  <script src="story.js?v=1230" defer></script>
-  <script src="assets/sounds.js" async></script>
+  <link rel="stylesheet" href="style.css?v=1231">
+  <link rel="stylesheet" href="evening.css?v=1231">
+  <link rel="stylesheet" href="first.css?v=1231">
+  <script src="night.js?v=1231" defer fetchpriority="high"></script>
+  <script src="pyro.js?v=1231" defer fetchpriority="high"></script>
+  <script src="sound.js?v=1231" defer fetchpriority="high"></script>
+  <script src="gifts.js?v=1231" defer fetchpriority="high"></script>
+  <script src="story.js?v=1231" defer fetchpriority="high"></script>
 </head>
 <body data-scene="cover">
   <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -139,7 +136,7 @@
         <p>然后，亲手点亮我们的新年。</p>
       </div>
       <div class="igniter" aria-hidden="true">
-        <img id="rocket" src="assets/rocket.webp" alt="" draggable="false">
+        <img id="rocket" data-src="assets/rocket.webp?v=1231" alt="" draggable="false">
         <svg id="prop" viewBox="0 0 320 244">
           <defs>
             <linearGradient id="wand" x2="1" y2=".2">

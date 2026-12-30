@@ -118,11 +118,35 @@ const Night = (() => {
     c.shadowColor='#ffe6ad';c.shadowBlur=9;c.drawImage(lunar.canvas,-60,-60);return c.canvas;
   })();
   const plates={};
+  // Tiny images travel with the opening type. Draw the same composition
+  // immediately and swap in each larger texture only after it has decoded.
+  const draft=name=>getComputedStyle(document.documentElement).getPropertyValue('--draft-'+name).trim().replace(/^["']|["']$/g,'');
+  const fullArt=name=>'assets/'+name+'.webp?v=1231';
+  function improve(name,ready,priority='low'){
+    const run=()=>{
+      const image=new Image();
+      image.decoding='async';image.fetchPriority=priority;
+      image.onload=()=>ready(image);
+      image.src=fullArt(name);
+    };
+    if(document.readyState==='complete')run();
+    else window.addEventListener('load',run,{once:true});
+  }
+  const rocket=$('rocket');
+  rocket.src=draft('rocket')||rocket.dataset.src;
+  improve('rocket',image=>rocket.src=image.src);
+  for(const name of ['letter','bottle']){
+    improve(name,image=>document.documentElement.style.setProperty('--draft-'+name,'url("'+image.src+'")'),name==='letter'?'auto':'low');
+  }
   function loadPlate(source){
     if(!plates[source]){
       const img=new Image();
       img.onload=()=>{if(img===photo) paintLand()};
-      img.src='assets/'+source+'.webp';plates[source]=img;
+      img.src=draft(source)||fullArt(source);plates[source]=img;
+      improve(source,full=>{
+        if(photo===plates[source]){photo=full;paintLand()}
+        plates[source]=full;
+      },'auto');
     }
     return plates[source];
   }

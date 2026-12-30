@@ -1,8 +1,8 @@
-@font-face{font-family:Song;src:url(assets/serif.woff2?v=1230) format("woff2");font-display:swap}
-@font-face{font-family:Pen;src:url(assets/pen.woff2?v=1230) format("woff2");font-display:swap}
-@font-face{font-family:Brush;src:url(assets/brush.woff2?v=1230) format("woff2");font-display:swap}
-@font-face{font-family:Script;src:url(assets/script.woff2?v=1230) format("woff2");font-display:swap}
-@font-face{font-family:Roman;src:url(assets/roman.woff2?v=1230) format("woff2");font-display:swap}
+@font-face{font-family:Song;src:url(assets/serif.woff2?v=1231) format("woff2");font-display:swap}
+@font-face{font-family:Pen;src:url(assets/pen.woff2?v=1231) format("woff2");font-display:swap}
+@font-face{font-family:Brush;src:url(assets/brush.woff2?v=1231) format("woff2");font-display:swap}
+@font-face{font-family:Script;src:url(assets/script.woff2?v=1231) format("woff2");font-display:swap}
+@font-face{font-family:Roman;src:url(assets/roman.woff2?v=1231) format("woff2");font-display:swap}
 :root {
   --gold:#ffe3ad; --ivory:#fff8ee;
   --h:1vh; --v:1vmin;
@@ -122,7 +122,7 @@ body.busy .scene.current button{pointer-events:none}
 .folds:before{content:"";position:absolute;inset:-50% -35%;background:radial-gradient(closest-side,#ffcf8c48 8%,#fead6036 42%,transparent);z-index:-1}
 .envelope:hover .folds{scale:1.036}
 @keyframes float{0%,100%{transform:translateY(0) rotate(-5.5deg)}50%{transform:translateY(-3.8%) rotate(-3.9deg)}}
-.whole,.paper-front,.flap,.seal{background:url(assets/letter.webp) 50% 49%/103.4% 114.3% no-repeat}
+.whole,.paper-front,.flap,.seal{background:var(--draft-letter,url(assets/letter.webp?v=1231)) 50% 49%/103.4% 114.3% no-repeat}
 .whole{z-index:7;border-radius:1.2%}
 .pocket{background:linear-gradient(#b87e49,#f5d29d 58%,#ffe2bb)}
 .paper-front{z-index:4;clip-path:polygon(0 0,4% 12%,49% 77%,50% 78%,51% 77%,96% 12%,100% 0,100% 100%,0 100%)}
@@ -251,7 +251,7 @@ article {
   border-radius:5px;
 }
 article:before{content:"";position:absolute;inset:.6em;pointer-events:none;border:1px solid #c5905463;border-radius:3px}
-article:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.16;background:url(assets/fibre.svg) repeat;mix-blend-mode:multiply}
+article:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.16;background:var(--grain,url(assets/fibre.svg)) repeat;mix-blend-mode:multiply}
 .paper-head,.paper-end{display:flex;align-items:center;justify-content:center;color:#a36839;gap:1em}
 .paper-head{font-variant-numeric:lining-nums;font:500 1.4em/1 var(--roman);letter-spacing:.15em;margin-bottom:1em}
 .paper-head svg,.paper-end svg{width:.7em;height:.7em}

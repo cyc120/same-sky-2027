@@ -7,6 +7,45 @@ const Soundtrack=(()=>{
   let ctx,master,accessed=false,wanted=false,decoding=false,fallback,wick,quietTimer;
   let lastBurst=-10,lastRise=-10;
   const volumes={piano:.52,lake:.13,rise:.25,fuse:.19,burst:.24};
+  // Stream the piano over HTTPS. The single-file edition still decodes
+  // all five sounds offline. No Web Audio context exists until a gesture.
+  let piano=null,routed=false,pending=false;
+  function musicReady(){
+    if(accessed&&piano?.readyState>=2)ready.add('piano');
+  }
+  function preparePiano(){
+    if(window.winterRecordings?.piano)return;
+    if(!piano){
+      piano=new Audio();
+      piano.loop=true;piano.preload='auto';piano.volume=volumes.piano;
+      piano.addEventListener('loadeddata',musicReady);
+      piano.addEventListener('canplay',musicReady);
+      piano.src='assets/piano.mp3';
+    }
+    if(ctx&&!routed&&location.protocol!=='file:'){
+      try{
+        const level=ctx.createGain();
+        level.gain.value=volumes.piano;
+        ctx.createMediaElementSource(piano).connect(level);level.connect(master);
+        piano.volume=1;
+      }catch{}
+      routed=true;
+    }
+    musicReady();
+  }
+  function fetchEffects(attempt=0){
+    if(window.winterRecordings||pending)return;
+    pending=true;
+    const script=document.createElement('script');
+    script.src='assets/sounds.js?v=1231'+(attempt?'&attempt='+attempt:'');
+    script.async=true;
+    script.onload=()=>{pending=false;decode()};
+    script.onerror=()=>{
+      pending=false;
+      if(attempt<2)setTimeout(()=>fetchEffects(attempt+1),1200*(attempt+1));
+    };
+    document.head.appendChild(script);
+  }
 
   function reflect(){
     control.setAttribute('aria-pressed',String(wanted));
@@ -60,7 +99,7 @@ const Soundtrack=(()=>{
         unlock.buffer=ctx.createBuffer(1,1,ctx.sampleRate);unlock.connect(master);unlock.start();
       }catch{ctx=null}
     }
-    wanted=true;reflect();decode();apply();
+    wanted=true;preparePiano();fetchEffects();reflect();decode();apply();
   }
   function apply(){
     clearTimeout(quietTimer);
@@ -73,11 +112,15 @@ const Soundtrack=(()=>{
       if(!active)quietTimer=setTimeout(()=>{if(!wanted||document.hidden)ctx.suspend().catch(()=>{})},220);
     }
     if(fallback)active?fallbackMusic():fallback.pause();
+    if(piano){
+      if(active&&piano.paused)piano.play().catch(()=>{});
+      if(!active&&!piano.paused)piano.pause();
+    }
   }
   function gesture(e){
     if(e.target.closest?.('#audio'))return;
     if(!accessed)start();
-    else if(wanted&&ctx&&ctx.state!=='running')apply();
+    else if(wanted&&(piano?.paused||ctx&&ctx.state!=='running'))apply();
   }
   // On iOS an audio context can require the touchend event even after pointerdown.
   for(const evt of ['pointerdown','touchend','click','keydown'])document.addEventListener(evt,gesture,{capture:true,passive:true});
@@ -85,8 +128,7 @@ const Soundtrack=(()=>{
     if(!wanted)start();
     else {wanted=false;apply();reflect()}
   });
-  document.querySelector('script[src$="sounds.js"]')?.addEventListener('load',decode);
-  addEventListener('load',decode);
+  addEventListener('load',()=>{preparePiano();fetchEffects();decode()},{once:true});
   document.addEventListener('visibilitychange',apply);
   addEventListener('pageshow',apply);
   function stopFuse(){
