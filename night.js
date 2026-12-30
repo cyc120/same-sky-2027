@@ -33,7 +33,7 @@ const Night = (() => {
       if (id==='cover') haloTime=0;
     },
     dimOrbit(){haloTime = t || .001},
-    resize,onFrame:null,drawFire:null,layout:null,
+    resize,onFrame:null,drawFire:null,drawGleams:null,layout:null,
     flare,light,starAt,heart,hearts,scatter,point,drawPath
   };
 
@@ -320,6 +320,9 @@ const Night = (() => {
     }
     sky.restore();magic.restore();
   }
+  // Reflections have a sharp broken image under the skyline and a softer
+  // vertical path of glints on the facets that face each shell.
+  const diffusion=canvas(1);
   function ripple(){
     const height=H-shore;
     const landScale=land.canvas.height/H,fireScale=fire.canvas.height/H;
@@ -337,22 +340,38 @@ const Night = (() => {
     }
     if(burstMask){
       water.globalCompositeOperation='lighter';
-      // Sample more of the horizon in the far field, then foreshorten the reflected sky.
+      // An inexpensive low-pass pass removes the fine streaks before stretching
+      // the reflected light. Never read pixels back from the live canvas.
+      const spread=quality>.56;
+      if(spread){
+        const w=min(440,ceil(W*.46)),h=min(84,ceil(height*.53));
+        if(diffusion.canvas.width!==w||diffusion.canvas.height!==h){
+          diffusion.canvas.width=w;diffusion.canvas.height=h;
+        }
+        diffusion.clearRect(0,0,w,h);
+        diffusion.drawImage(fire.canvas,0,0,fire.canvas.width,shore*fireScale,0,0,w,h);
+      }
       for(let i=0;i<count;i++){
         const q=i/count,d=floor(q*hh),dh=floor((i+1)*hh/count)-d;
-        const wav=sin(121*q+t*2.9)+.8*sin(73*q-t*3.5)+sin(344*q+t*2.55);
-        const shift=(1+q*7)*wav*wp;
-        const y=clamp(shore*(1-pow(q,.94)*.96)+q*wav*9,0,shore-1);
-        water.globalAlpha=clamp((.82-.22*q)*(.99+.33*sin(i*47+t*4)+.27*sin(i*12+t*3)));
-        water.drawImage(fire.canvas,0,y*fireScale,fire.canvas.width,fireScale*(2+q*5),shift,d,ww,dh);
-        if(quality>.56){
-          water.globalAlpha*=.42;
-          water.drawImage(fire.canvas,0,max(0,y-7)*fireScale,fire.canvas.width,fireScale*(8+q*12),shift*1.5,d,ww,dh+1);
+        const wav=sin(108*q+t*2.1)+.7*sin(76*q-t*2.6)+sin(357*q+t*2.13);
+        const shift=(.8+q*6.3)*wav*wp;
+        const s=clamp(1-pow(q,.91)*1.01+q*wav*.016,0,.998);
+        const y=s*shore,slit=min(shore-y,2+q*6);
+        const sparkle=.86+.32*sin(i*47+t*3.3)+.29*sin(i*12+t*2.37);
+        const opacity=(.74-.16*q)*sparkle;
+        water.globalAlpha=clamp(opacity);
+        water.drawImage(fire.canvas,0,y*fireScale,fire.canvas.width,fireScale*slit,shift,d,ww,dh);
+        if(spread){
+          const src=diffusion.canvas;
+          const mid=clamp(s+.057*sin(51*q+t*1.54)+wav*.026);
+          water.globalAlpha=clamp(opacity*.54);
+          water.drawImage(src,0,max(0,mid*src.height-2),src.width,4,shift*1.54,d,ww,dh+1);
         }
       }
     }
     water.restore();
     water.save();water.globalCompositeOperation='lighter';
+    if(burstMask)night.drawGleams?.(water,height,t);
     for(let i=0;i<45;i++){
       const pos=(i*.754877666)%1;
       const x=(.5+.48*sin(i*17.14))*W+sin(i*71+t*.67)*5;

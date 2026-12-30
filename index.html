@@ -9,18 +9,89 @@
   <script>window.openedAt=Date.now()</script>
   <title>隔着山海，和你看同一场烟花 · 致邰玉琼</title>
   <link rel="icon" href="assets/star.svg">
-  <link rel="stylesheet" href="style.css?v=1231">
-  <link rel="stylesheet" href="evening.css?v=1231b">
+  <link rel="stylesheet" href="style.css?v=1231d">
+  <link rel="stylesheet" href="evening.css?v=1231d">
   <link rel="stylesheet" href="first.css?v=1231">
-  <script src="night.js?v=1231" defer fetchpriority="high"></script>
-  <script src="pyro.js?v=1231" defer fetchpriority="high"></script>
+  <script src="night.js?v=1231d" defer fetchpriority="high"></script>
+  <script src="pyro.js?v=1231d" defer fetchpriority="high"></script>
   <script src="sound.js?v=1231" defer fetchpriority="high"></script>
-  <script src="gifts.js?v=1231" defer fetchpriority="high"></script>
-  <script src="story.js?v=1231" defer fetchpriority="high"></script>
+  <script src="story.js?v=1231d" defer fetchpriority="high"></script>
+  <script src="gifts.js?v=1231d" defer></script>
 </head>
 <body data-scene="cover">
   <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
     <defs>
+      <linearGradient id="ink" x1="0" x2="1" y1=".35" y2=".78">
+        <stop stop-color="#925326"/><stop offset=".32" stop-color="#b98140"/>
+        <stop offset=".53" stop-color="#ddae66"/><stop offset=".76" stop-color="#a96226"/><stop offset="1" stop-color="#cc9150"/>
+      </linearGradient>
+      <!-- A handmade corner sprig repeated on the two pieces of stationery. -->
+      <g id="leaf">
+        <path d="M0 0 Q3-8 15-7 Q11-2 0 0" fill="url(#ink)"/>
+        <path d="M0 .3 11-5" stroke="#f8dc99" stroke-width=".6" fill="none"/>
+      </g>
+      <g id="sprig">
+        <path d="M1 1C11 24 42-4 73 10S117 13 122 13M4 5Q19 15 36 14T60 21Q70 30 83 24M11 9Q22 7 33 20"
+          fill="none" stroke="url(#ink)" stroke-width="1.1" stroke-linecap="round"/>
+        <use href="#leaf" transform="translate(7 6) rotate(25) scale(.84)"/>
+        <use href="#leaf" transform="translate(15 11) rotate(70)"/>
+        <use href="#leaf" transform="translate(24 11) rotate(39) scale(.8)"/>
+        <use href="#leaf" transform="translate(37 14) rotate(61) scale(.79)"/>
+        <use href="#leaf" transform="translate(42 7) rotate(-1) scale(.74)"/>
+        <use href="#leaf" transform="translate(51 15) rotate(25) scale(.9)"/>
+        <use href="#leaf" transform="translate(70 9) rotate(4) scale(.83)"/>
+        <use href="#leaf" transform="translate(82 14) rotate(43) scale(.69)"/>
+        <g fill="url(#ink)">
+          <circle cx="34" cy="21" r="2"/><circle cx="29" cy="23" r="1.45"/>
+          <circle cx="40" cy="25" r="1.4"/><circle cx="85" cy="23.5" r="1.7"/>
+          <circle cx="63" cy="8" r="1.6"/><circle cx="108" cy="8" r="1.1"/>
+          <circle cx="123" cy="13" r="1.5"/><circle cx="93" cy="21" r="1.1"/>
+        </g>
+      </g>
+      <symbol id="paper-corner" viewBox="0 0 132 90">
+        <use href="#sprig" x="1" y="2"/>
+        <use href="#sprig" transform="matrix(0 .63 .59 0 2 2)"/>
+        <g fill="url(#ink)">
+          <path d="M24 18Q25 32 35 33Q25 34 24 48Q23 34 13 33Q23 32 24 18"/>
+          <path d="M56 25Q57 32 62 33Q57 34 56 41Q55 34 50 33Q55 32 56 25"/>
+          <circle cx="32" cy="42" r="1.45"/><circle cx="19" cy="51" r="1.1"/>
+        </g>
+      </symbol>
+      <symbol id="paper-horizon" viewBox="0 0 540 138" preserveAspectRatio="none">
+        <g stroke="url(#ink)" fill="none" stroke-linejoin="round">
+          <path d="M0 35 23 43 45 33 59 45 71 38 93 54 114 51 128 58 139 54 171 73 196 65 205 68 222 65 246 74 258 72 275 79 301 67 312 68 325 61 339 66 359 52 375 58 392 49 400 51 423 39 446 50 473 28 491 35 516 13 540 27V112H0Z" fill="#b77f39" fill-opacity=".17"/>
+          <path d="M0 52 30 64 43 60 61 71 77 65 86 71 96 68 126 81 152 75 163 81 197 78 224 90 267 92 299 85 331 87 344 83 368 85 383 75 410 80 426 65 453 63 468 52 481 53 505 42 515 46 540 38V112H0Z" fill="#b57934" fill-opacity=".22"/>
+          <path d="M0 71 23 76 42 83 58 82 72 92 102 89 124 98 142 94 163 101 197 97 245 108 269 105 315 107 362 98 393 98 411 89 427 92 461 76 483 80 505 63 527 66 540 54V112H0Z" fill="#ac6d2b" fill-opacity=".26"/>
+          <path d="M0 115H540M8 119h37m12 1h66m21-2h17m13 2h59m39 0h43m12 0h17m44-1h32m8 2h107M18 126h78m11-1h46m40 0h21m33-1h43m8 3h85m70-1h72M44 132h169m16 0h26m66-1h98"/>
+          <path d="M44 34l-8 12 12-5 9 8-12-16M473 29l-7 16 9-9 8 6-10-14M516 14l-9 19 11-10 8 9-10-18"/>
+        </g>
+      </symbol>
+      <symbol id="postmark" viewBox="0 0 175 116">
+        <g stroke="currentColor" fill="none">
+          <circle cx="59" cy="58" r="51" stroke-width="1.65"/>
+          <circle cx="59" cy="58" r="46.3" stroke-dasharray=".4 3.7" stroke-linecap="round" stroke-width="1.45"/>
+          <path d="M21 72H97M24 76H94M24 42H94M21 46H97"/>
+          <path d="M94 48Q114 36 134 48T174 48M94 55Q114 43 134 55T174 55M94 62Q114 50 134 62T174 62M94 69Q114 57 134 69T174 69" opacity=".8" stroke-width="1.6"/>
+        </g>
+        <g fill="currentColor" text-anchor="middle" font-family="Roman, Georgia, serif" letter-spacing="1">
+          <text x="59" y="37" font-size="17">11.29</text>
+          <text x="59" y="92" font-size="16">22:55</text>
+          <path d="M46 49C36 69 72 79 72 53Q55 72 46 49Z"/>
+        </g>
+        <use href="#spark" x="52" y="44" width="17" height="17"/>
+        <use href="#spark" x="23" y="53" width="10" height="10"/>
+        <use href="#spark" x="84" y="53" width="10" height="10"/>
+      </symbol>
+      <symbol id="dial" viewBox="0 0 120 120">
+        <g stroke="currentColor" fill="none">
+          <circle cx="60" cy="60" r="48.7" stroke-dasharray="1 5.375" stroke-width="2.9" opacity=".65"/>
+          <circle cx="60" cy="60" r="55" stroke-width=".8" opacity=".56" stroke-dasharray="72 14.394" transform="rotate(7.5 60 60)"/>
+          <circle cx="60" cy="60" r="59" stroke-dasharray="1 5.18" opacity=".44"/>
+        </g>
+        <use href="#spark" x="-2" y="52" width="15" height="16"/>
+        <use href="#spark" x="107" y="52" width="15" height="16"/>
+        <path d="m60 1 2.6 4L60 9l-2.6-4zm0 110 2.6 4-2.6 4-2.6-4z" fill="currentColor"/>
+      </symbol>
       <symbol id="spark" viewBox="0 0 40 40">
         <path d="M20 0Q21.2 18.8 38 20Q21.2 21.2 20 40Q18.8 21.2 2 20Q18.8 18.8 20 0" fill="currentColor"/>
         <path d="M11 11 29 29M11 29 29 11" stroke="currentColor" stroke-width=".85"/>
@@ -154,7 +225,7 @@
         </svg>
       </div>
       <button class="hold" id="ignite">
-        <span class="ring"><svg class="icon"><use href="#spark"/></svg></span>
+        <span class="ring"><svg class="dial" aria-hidden="true"><use href="#dial"/></svg><svg class="icon"><use href="#spark"/></svg></span>
         <span class="hold-text">长按，点燃烟花</span>
       </button>
     </section>
@@ -178,12 +249,15 @@
 
     <section id="letter" class="scene" hidden aria-label="写给邰玉琼的新年情书" tabindex="0">
       <article>
-        <div class="paper-head"><svg><use href="#spark"/></svg><i>2027</i><svg><use href="#spark"/></svg></div>
+        <svg class="corner left" aria-hidden="true"><use href="#paper-corner"/></svg>
+        <svg class="corner right" aria-hidden="true"><use href="#paper-corner"/></svg>
+        <div class="paper-head"><svg><use href="#spray"/></svg><i>2027</i><svg><use href="#spray"/></svg></div>
         <div id="lines"></div>
         <button id="ticket-stub" data-gift="ticket" aria-label="信里夹着一张见面车票，轻触查看">
           <i>LOVE 1129</i><strong>去见你的车票</strong><b>22:55</b><svg><use href="#spark"/></svg>
         </button>
         <div class="paper-end"><svg><use href="#heart"/></svg></div>
+        <svg class="landscape" aria-hidden="true"><use href="#paper-horizon"/></svg>
         <button id="after-letter" class="gilt">还有一句话，想对你说 <svg><use href="#next"/></svg></button>
       </article>
     </section>
@@ -194,7 +268,7 @@
         <h2>可以隔着屏幕，抱抱我吗？</h2>
       </div>
       <button class="hold" id="embrace">
-        <span class="ring"><svg class="icon"><use href="#heart"/></svg></span>
+        <span class="ring"><svg class="dial" aria-hidden="true"><use href="#dial"/></svg><svg class="icon"><use href="#heart"/></svg></span>
         <span class="hold-text">长按，给我一个拥抱</span>
       </button>
       <div class="held" aria-live="polite" hidden>

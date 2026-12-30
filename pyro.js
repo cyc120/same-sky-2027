@@ -104,8 +104,12 @@ const Fireworks = ((N)=>{
     }
     m.restore();
   }
-  function flash(x,y,r,color,scale=1){
-    lights.push({x,y,r,color,scale,age:0});
+  const reflected={
+    heart:'#ff7896',goldheart:'#ffbd62',ice:'#7fbaff',double:'#ff9279',
+    willow:'#ffb454',fall:'#ffa54d',violet:'#bd88ff',bloom:'#ff75ab'
+  };
+  function flash(x,y,r,color,scale=1,kind='',drift=0){
+    lights.push({x,y,r,color,scale,age:0,mirror:reflected[kind],drift});
     const a=rand(0,TAU);
     for(let n=0;n<8*N.quality;n++){
       const d=rand(.06,.59)*r;
@@ -115,16 +119,47 @@ const Fireworks = ((N)=>{
   function illuminate(dt){
     for(let i=lights.length-1;i>=0;i--){
       const p=lights[i];p.age+=dt;
-      if(p.age>1.56){lights.splice(i,1);continue}
-      const a=exp(-p.age*6)*p.scale*(N.reduced?.36:1);
+      if(p.age>(p.mirror?2.94:1.56)){lights.splice(i,1);continue}
+      if(p.age>1.56)continue;
+      const a=exp(-p.age*7.6)*p.scale*(N.reduced?.36:1);
       const shine=p.scale*exp(-p.age*2.7);
       // The upper bloom and the horizon spill are mirrored by the same water renderer.
-      light(surface,p.x,p.y,p.r*2.45,p.color,a*.59);
-      light(surface,p.x,p.y,p.r*.96,p.color,shine*.4);
-      light(surface,p.x,p.y,p.r*.28,'#fff7db',a*.94);
-      light(surface,p.x,base*.91,p.r*2.2,p.color,shine*.25,p.r*.58);
-      light(surface,p.x,base-2,p.r*.76,p.color,a*.45,p.r*.16);
-      flare(surface,p.x,p.y,p.r*.55,'#ffffec',a*.92);
+      light(surface,p.x,p.y,p.r*2.75,p.color,a*.53);
+      light(surface,p.x,p.y,p.r*1.23,p.mirror||p.color,shine*.36);
+      light(surface,p.x,p.y,p.r*.36,'#fff1c4',a*.57);
+      light(surface,p.x,base*.91,p.r*2.2,p.mirror||p.color,shine*.32,p.r*.58);
+      light(surface,p.x,base-2,p.r*.76,p.color,a*.38,p.r*.16);
+      flare(surface,p.x,p.y,p.r*.55,'#ffffec',a*.8);
+    }
+  }
+  // At low viewing angles a burst catches hundreds of different sloping
+  // facets on its way to the viewer. The twin hearts carry their own ribbons
+  // of rose and amber with them as they drift towards each other.
+  function drawGleams(c,h,t){
+    for(const p of lights){
+      if(!p.mirror)continue;
+      const a=min(p.scale,1)*(1-ease((p.age-.54)/2.4))*(.88+.12*exp(-p.age*3.5));
+      if(a<.025)continue;
+      const x=p.x+p.drift*ease((p.age-.2)/1.81);
+      const radius=p.r*(.67+.41*ease(p.age/.92));
+      const y=h*clamp(.83-p.y/base*.7,.14,.81);
+      light(c,x,y,radius*1.16,p.mirror,a*.28,h*.93);
+      light(c,x,h*.33,radius*.44,p.mirror,a*.38,h*.69);
+      light(c,x,h*.09,radius*.8,p.mirror,a*.26,h*.16);
+      const off=p.x*.137+p.y*.081;
+      const count=floor((N.mobile?82:131)*N.quality);
+      for(let i=0;i<count;i++){
+        const depth=(i*.618034)%1,z=i*16.4+off;
+        const spread=sin(z)*sin(z*2.05);
+        const px=x+spread*radius*(.42+.66*depth)+sin(z*.37+t*1.53)*(1+depth*6);
+        const py=h*depth+sin(z+t*1.03)*(1+depth*1.6);
+        const twinkle=.5+.5*sin(z*6.72+t*(1.45+sin(z)*.64));
+        const brightness=a*(1-abs(spread)*.72)*(1-depth*.71)*twinkle;
+        if(brightness<.033)continue;
+        const length=radius*(.064+depth*.12)*(.92+sin(z*3.1)*.57);
+        light(c,px,py,length*1.77,p.mirror,brightness,1.45+depth*1.57);
+        if(brightness>.15)light(c,px,py,length,p.color,brightness*1.4,.81+depth*.76);
+      }
     }
   }
   function launch(x,y,size,kind,options={}){
@@ -248,6 +283,19 @@ const Fireworks = ((N)=>{
     stars.push({x,y,vx,vy,color,end,life,r,drag,gravity,kind,shift,age:0,
       seed:rand(0,TAU),frequency:rand(12,29),wind:rand(1.1,4),lastGlitter:0});
   }
+  const heartArc=(()=>{
+    const table=[[0,-.421875,0]];
+    let total=0;
+    for(let i=1;i<=512;i++){
+      const a=i*TAU/512;
+      const u=pow(sin(a),3),v=(-13*cos(a)+5*cos(2*a)+2*cos(3*a)+cos(4*a)-1.75)/16;
+      const [px,py]=table[i-1];
+      total+=Math.hypot(px-u,py-v);
+      table.push([u,v,total]);
+    }
+    for(const pt of table)pt[2]/=total;
+    return table;
+  })();
   function burst(x,y,r,kind='willow',opts={}){
     const isHeart=kind==='heart'||kind==='goldheart';
     const cascade=kind==='fall',gold=kind==='willow'||cascade;
@@ -256,22 +304,27 @@ const Fireworks = ((N)=>{
     const intensity=clamp(r/S*3.4,.43,1.18);
     const size=unit*(intensity*.5+.5);
     if(!(opts.late>.15)){
-      flash(x,y,r,color,intensity);
+      flash(x,y,r,color,intensity,kind,opts.shift);
       Soundtrack.boom(intensity*(opts.soft?.5:1));
       glitter(x,y,77*intensity,r*.7,kind,.91,65*unit);
+    }else if(opts.late<2.7){
+      // A late viewer still sees the reflection, without replaying the bang.
+      lights.push({x,y,r,color,scale:intensity,age:opts.late,mirror:reflected[kind],drift:opts.shift||0});
     }
     if(isHeart){
       // Place two shells on opposing trajectories and keep the contour distinct during drift.
-      const count=floor(N.quality*detail*230);
+      const count=floor(N.quality*detail*244);
+      let j=1;
       for(let i=0;i<count;i++){
-        let a=((i+random()*.75)/count)*TAU;
-        // Sample more uniformly along the lobes so the tips do not flare out.
-        a+=.195*sin(a*2);
-        const k=i%5===0?rand(.8,.94):rand(.986,1.018);
-        const u=pow(sin(a),3)*k;
-        const v=(-13*cos(a)+5*cos(2*a)+2*cos(3*a)+cos(4*a)-1.75)/16*k;
+        // Arc length spacing keeps the jewel at the tip as fine as the lobes.
+        const d=(i+random()*.54)/count;
+        while(heartArc[j][2]<d)j++;
+        const [x1,y1,s1]=heartArc[j-1],[x2,y2,s2]=heartArc[j];
+        const step=(d-s1)/(s2-s1);
+        const k=i%6===0?rand(.83,.949):rand(.983,1.023);
+        const u=(x1+(x2-x1)*step)*k,v=(y1+(y2-y1)*step)*k;
         streamer(x,y,r*u*3.1,r*v*3.1,tint(kind),i%4?tint(kind):'#fff2ca',
-          rand(2,3.14),rand(.81,1.72)*size,3.04,r*.18,kind,opts.shift||0);
+          rand(2.23,3.3),rand(.89,1.89)*size,3.04,r*.18,kind,opts.shift||0);
       }
       return;
     }
@@ -341,6 +394,25 @@ const Fireworks = ((N)=>{
       }
     }
   }
+  // Reconstruct just the visible length of each burning trail after a frame
+  // gap. Integrate backwards from the current velocity rather than drawing a
+  // straight line from a shell's old position several seconds in the past.
+  function redrawTrail(p,r,color,a,heart){
+    if(heart&&p.age>1.41)return;
+    const history=min(p.age,heart?.42:.71);
+    const n=N.quality>.6?7:4;
+    const terminal=p.gravity/p.drag;
+    let x=p.x,y=p.y;
+    for(let i=1;i<=n;i++){
+      const delay=history*i/n,k=(exp(p.drag*delay)-1)/p.drag;
+      const drift=p.shift*(ease((p.age-.2)/1.81)-ease((p.age-delay-.2)/1.81));
+      const px=p.x-p.vx*k-drift,py=p.y-(p.vy-terminal)*k-terminal*delay;
+      const alpha=a*exp(-delay*4.1)*(heart?.48:.93);
+      streak(trails,px,py,x,y,color,r*1.14,alpha);
+      if(i<5&&p.r>unit)streak(trails,px,py,x,y,color,r*3.6,alpha*.13);
+      x=px;y=py;
+    }
+  }
   function moveStars(step){
     for(let i=stars.length-1;i>=0;i--){
       const dt=step+(stars[i].catchup||0);
@@ -362,21 +434,24 @@ const Fireworks = ((N)=>{
       const burn=pow(1-u,heart?.38:.63);
       const twinkle=sin(age*p.frequency+p.seed);
       const flicker=clamp(.8+.27*twinkle+.2*sin(p.seed+age*29),.24,1);
-      const a=burn*(age<.48?.96:flicker);
+      // Temper the dense first frames without dimming the longer falling trails.
+      const separation=.12+.88*ease(age/(heart?.29:.29));
+      const a=burn*(age<.48?.96:flicker)*separation;
       const r=p.r*(.67+.33*burn);
       const color=age>.43+p.seed*.092?p.end:p.color;
       const shine=gold?1.12:1;
-      if(dt<.16&&(!heart||age<.91)){
-        const opacity=heart?.36:age>.38?.75:.93;
+      if(dt>=.16)redrawTrail(p,r,color,a,heart);
+      else if(dt>0&&(!heart||age<.91)){
+        const opacity=heart?.46:age>.38?.85:.98;
         streak(trails,priorX,priorY,p.x,p.y,color,r*1.05,opacity*a);
         if(qualityRich()&&p.r>.95*unit&&age<1.29)
-          streak(trails,priorX,priorY,p.x,p.y,color,r*3.9,a*.12);
+          streak(trails,priorX,priorY,p.x,p.y,color,r*3.9,a*.15);
       }
       if(a>.08){
-        const hot=heart?1.28:1;
-        light(surface,p.x,p.y,r*(heart?11:7.8),color,a*.64*shine);
+        const hot=heart?1.15:1;
+        light(surface,p.x,p.y,r*(heart?10:7.8),color,a*(heart?.55:.57)*shine*separation);
         point(surface,p.x,p.y,r*hot*(.92+twinkle*.15),color,a*1.28);
-        if(twinkle>.14||age<.35)point(surface,p.x,p.y,r*.69,'#fffbe0',a*.98);
+        if(twinkle>.14||age<.35)point(surface,p.x,p.y,r*.64,'#fffbe0',a*.86);
         if(twinkle>.974&&p.r>unit*1.08)flare(surface,p.x,p.y,r*7.6,color,a);
       }
       if(dt<.16&&age>.055&&random()<dt*(gold?17:heart?4:7)*N.quality*burn){
@@ -400,7 +475,7 @@ const Fireworks = ((N)=>{
       const x=p.x,y=p.y;
       p.x+=p.vx*dt;p.y+=p.vy*dt;
       const drag=exp(-p.drag*dt);p.vx*=drag;p.vy=p.vy*drag+dt*p.gravity;
-      const a=clamp((1-q)*1.72)*(.68+.32*sin(p.age*p.frequency+p.seed));
+      const a=clamp((1-q)*1.72)*(.68+.32*sin(p.age*p.frequency+p.seed))*(.25+.75*ease(p.age/.21));
       if(abs(p.vy)+abs(p.vx)>95)streak(trails,x,y,p.x,p.y,p.color,p.r*.81,a*.9);
       if((!many||i%3===0)&&p.r>.87*unit)light(surface,p.x,p.y,6*p.r,p.color,a*.54);
       surface.globalAlpha=a;surface.fillStyle=q<.35?'#fff9d8':p.color;
@@ -443,7 +518,12 @@ const Fireworks = ((N)=>{
       x0=min(x,x0);y0=min(y,y0);x1=max(x,x1);y1=max(y,y1);
       pts.push(x,y);
     }
-    return {pts,x:(x0+x1)*.5,y:(y0+y1)*.5,width:max(1,x1-x0),height:max(1,y1-y0)};
+    const glow=canvas(300,75);
+    glow.drawImage(ctx.canvas,0,0,300,75);
+    glow.globalCompositeOperation='source-in';
+    glow.fillStyle=word==='新年快乐'?'#ffae8c':'#ffbd67';
+    glow.fillRect(0,0,300,75);
+    return {pts,glow:glow.canvas,x:(x0+x1)*.5,y:(y0+y1)*.5,width:max(1,x1-x0),height:max(1,y1-y0)};
   }
   let masks;
   const labels=['邰玉琼','新年快乐','2027 ♡'];
@@ -491,6 +571,14 @@ const Fireworks = ((N)=>{
       const size=clamp(scale/463,.67,1.68);
       const settled=ease((span-1.1)/.91);
       light(surface,cx,cy,scale*.96,'#ff9e56',brightness*.11,scale*.34);
+      const mask=masks[k],pixel=scale/mask.width;
+      const focus=settled*brightness*ease((4.55-span)/.75);
+      const sweep=(span-1.98)*.6-.66;
+      if(focus>.01){
+        // A faint amber underglow keeps thin strokes legible at low density.
+        surface.globalAlpha=focus*(.21+(1-density)*.4);
+        surface.drawImage(mask.glow,cx-mask.x*pixel,cy-mask.y*pixel,1200*pixel,300*pixel);
+      }
       for(let i=0;i<total;i++){
         const p=xyz[i],from=k===0?p.origin:targets[k-1][i],target=targets[k][i];
         const amount=ease((span-p.lag)/(k===0?1.99:1.49));
@@ -502,13 +590,22 @@ const Fireworks = ((N)=>{
         const x=cx+xx+spin*p.dir[0]+sin(time*p.speed+p.phase)*size*.56+p.dir[0]*fade*scale*.29;
         const y=cy+yy+spin*p.dir[1]+cos(time*p.speed+p.phase)*size*.59+p.dir[1]*fade*scale*.34;
         const shine=sin(time*p.speed+p.phase);
-        const a=(.58+.4*shine)*brightness*(.81+.19*settled);
+        const glimmer=focus*max(0,1-abs(sweep-target.x)*9.5);
+        const a=(.58+.4*shine)*brightness*(.81+.19*settled)+glimmer*.3;
         const r=p.size*size*(.93+.17*shine);
         const color=(k===1&&i%3===0)?'#ffadbc':p.color;
         if(i%3===0)light(surface,x,y,r*5.8,color,a*.45);
         surface.globalAlpha=clamp(a*1.16);surface.fillStyle=color;
         surface.fillRect(x-r,y-r,r*1.88,r*1.88);
         if(i%81===0&&shine>.24)flare(surface,x,y,size*(6+4*shine),'#ffc97a',a);
+        if(i%32===0&&glimmer>.15)flare(surface,x,y,size*(6+12*glimmer),'#ffce80',glimmer);
+        if(i%13===0&&focus>.15){
+          const q=(p.phase/TAU+time*.32)%1;
+          const opacity=focus*(1-q)*sin(PI*q)*.82;
+          const px=x+q*q*size*13*p.dir[0],py=y+q*q*scale*.16;
+          light(surface,px,py,r*4,color,opacity*.56);
+          point(surface,px,py,r*.71,color,opacity);
+        }
       }
     }
     return {fit,draw};
@@ -571,7 +668,8 @@ const Fireworks = ((N)=>{
       if(gap>.38){
         dt=clamp(gap,.001,4.5);
         trails.clearRect(0,0,W,H);
-        moveStars(dt);moveEmbers(dt);fanning(dt);drawSmoke(dt);illuminate(dt);
+        for(const p of stars)p.catchup=(p.catchup||0)+dt;
+        moveEmbers(dt);fanning(dt);drawSmoke(dt);illuminate(dt);
         dt=.001;
         trails.clearRect(0,0,W,H);
       }else dt=clamp(gap,0,.38);
@@ -602,11 +700,12 @@ const Fireworks = ((N)=>{
     trails.globalCompositeOperation='destination-out';
     // A periodic stronger decay drops sub-8-bit residue left by canvas blending.
     const sweep=N.t-purged>.73;
-    trails.globalAlpha=sweep?.33:1-exp(-dt*(stars.length>700?4.8:3.83));
+    trails.globalAlpha=sweep?.36:1-exp(-dt*(stars.length>700?4.6:3.52));
     if(sweep)purged=N.t;
     if(words&&elapsed>30.05)trails.clearRect(0,0,W,H);
     trails.fillStyle='#000';trails.fillRect(0,0,W,H);
-    trails.globalCompositeOperation='lighter';
+    // Where multiple streaks converge, preserve the hue of their burning cores.
+    trails.globalCompositeOperation='source-over';
     ascend(dt);fanning(dt);drawSmoke(dt);illuminate(dt);
     moveStars(dt);moveEmbers(dt);
     surface.globalAlpha=.93;surface.drawImage(trails.canvas,0,0,W,H);
@@ -627,7 +726,7 @@ const Fireworks = ((N)=>{
     launch(clamp(x/W,.036,.964),clamp(y/H,.065,.676),rand(.14,.24),type,{flight:rand(.63,.99)});
     return secret;
   }
-  resize();N.drawFire=animation;
+  resize();N.drawFire=animation;N.drawGleams=drawGleams;
   return {
     start,reset,resize,launch,fuse,manual,after,burst,
     get elapsed(){return film?playhead():null},

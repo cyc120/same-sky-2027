@@ -794,6 +794,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
     $('extra-back').setAttribute('aria-label','返回'+label);
   }
   function calendar(now){
+    if(view==='anniversary')tickAnniversary(now);
     const stamp=D.dateOf(now);
     if(stamp!==today){
       const old=today;today=stamp;
@@ -830,7 +831,15 @@ const Keepsakes=((N,F,audio,D,P)=>{
     holder.tabIndex=-1;
     $('extra-back').onclick=back;
     $('join-live').onclick=()=>{if(!view&&canVisit())api.show()};
-    $('extra-close').onclick=()=>dismiss();
+    // On short screens the star and the modal's close button occupy the
+    // same spot. A touch can send its synthetic click to the new button.
+    let openingTouch=false;
+    const downEvent=window.PointerEvent?'pointerdown':'touchstart';
+    document.addEventListener(downEvent,()=>{openingTouch=false},true);
+    $('extra-close').onclick=e=>{
+      if(openingTouch&&e.detail){openingTouch=false;return}
+      dismiss();
+    };
     document.addEventListener('click',e=>{
       const opener=e.target.closest?.('[data-gift]');
       if(opener&&opener!==root&&opener.tagName==='BUTTON'){
@@ -868,10 +877,10 @@ const Keepsakes=((N,F,audio,D,P)=>{
     const start=e=>{
       if(e.button&&e.button!==0||view||!canVisit())return;
       if(e.pointerId!=null)try{secret.setPointerCapture(e.pointerId)}catch{}
-      holdStar=true;
+      openingTouch=true;holdStar=true;
       visit('pulse',{held:true});
     };
-    secret.addEventListener(window.PointerEvent?'pointerdown':'touchstart',start,{passive:true});
+    secret.addEventListener(downEvent,start,{passive:true});
     secret.onclick=e=>{if(e.detail===0&&!view)visit('pulse')};
     secret.oncontextmenu=e=>e.preventDefault();
     for(const type of ['pointerup','pointercancel','touchend','touchcancel','mouseup'])document.addEventListener(type,()=>holdStar=false,true);
@@ -887,21 +896,89 @@ const Keepsakes=((N,F,audio,D,P)=>{
   }
   function atlas(){
     const paths=sky.map(([,label,x,y],i)=>(i===0?'M':'L')+x+' '+y).join(' ');
+    const constellation=sky.map(([id,,x,y])=>[x*4,y*4.5,known.has(id)]);
+    const etched=constellation.map(([x,y,found],i)=>{
+      if(!i||!found||!constellation[i-1][2])return '';
+      const [u,v]=constellation[i-1];
+      return 'M'+u+' '+v+'L'+x+' '+y;
+    }).join(' ');
     screen('<div class="atlas-wrap">'+header('2 0 2 7','给玉琼的星图')+
       '<p class="hint">轻点星星，拆开一份想念</p><div class="constellation">'+
-      '<svg class="orbit" viewBox="0 0 100 100" preserveAspectRatio="none">'+
-      '<path class="guide" d="'+paths+'"/><path class="comet" d="'+paths+'"/>'+
+      '<svg aria-hidden="true" class="orbit" viewBox="0 0 100 100" preserveAspectRatio="none">'+
+      '<path class="guide" d="'+paths+'"/>'+
       '<path class="guide faint" d="M47 15L51 41L27 61M68 61L85 35M27 61L49 88L68 61"/></svg>'+
-      sky.map(([id,name,x,y],i)=>'<button class="node '+(known.has(id)?'found':'')+'" data-gift="'+id+'" style="left:'+x+'%;top:'+y+'%;--delay:'+(-i*.72)+'s"><i>'+icon()+'</i><span>'+name+'</span></button>').join('')+
+      '<canvas class="skychart" aria-hidden="true"></canvas>'+
+      sky.map(([id,name,x,y],i)=>'<button class="node '+(known.has(id)?'found':'')+'" data-gift="'+id+'" aria-label="'+name+(known.has(id)?'，已点亮':'')+'" style="left:'+x+'%;top:'+y+'%;--delay:'+(-i*.72)+'s"><i>'+icon()+'</i><span>'+name+'</span></button>').join('')+
       '</div><p class="count">'+(known.size===sky.length?'十一颗星，说的都是我爱你。':'已点亮　'+known.size+'   /   11')+'</p></div>');
+    const map=holder.querySelector('.skychart');
+    map.width=800;map.height=900;
+    const g=map.getContext('2d');g.scale(2,2);
+    // Compass engravings are static. Only the tiny points moving between
+    // stars and the light on the ecliptic need to be recomputed.
+    const brass=N.canvas(800,900);
+    brass.scale(2,2);brass.translate(200,211);
+    const track=(rx,ry,rot,alpha,dash=[])=>{
+      brass.globalAlpha=alpha;brass.lineWidth=.8;
+      brass.strokeStyle='#ffda94';brass.setLineDash(dash);
+      brass.beginPath();brass.ellipse(0,0,rx,ry,rot,0,TAU);brass.stroke();
+    };
+    track(187,197,0,.23);
+    track(179,189,0,.24,[1.45,4.8]);
+    track(166,176,0,.09);
+    track(200,91,-.44,.19);
+    track(196,84,-.44,.13,[2,5]);
+    track(136,192,-.47,.135);
+    brass.setLineDash([]);
+    for(let i=0;i<120;i++){
+      const u=TAU*i/120,big=i%10===0,k=big?10:i%5?3:6;
+      const x=cos(u)*187,y=sin(u)*197;
+      N.drawPath(brass,[[x,y],[x+cos(u)*k,y+sin(u)*k]],big?.48:.31,big?1:.75,'#ffe5aa');
+      if(big)N.flare(brass,x,y,i%30===0?11:5,'#ffbd6f',.78);
+    }
+    brass.setTransform(2,0,0,2,0,0);
+    if(etched&&typeof Path2D==='function'){
+      brass.lineWidth=1.1;brass.globalAlpha=.8;brass.strokeStyle='#ffe5b1';
+      brass.shadowColor='#ffa95c';brass.shadowBlur=9;
+      brass.stroke(new Path2D(etched));
+    }
+    const nodes=constellation.length-1;
+    const trace=progress=>{
+      const j=Math.floor(progress),u=progress-j;
+      const [x,y]=constellation[j],[a,b]=constellation[j+1];
+      return [x+(a-x)*u,y+(b-y)*u];
+    };
+    const paint=t=>{
+      if(N.reduced&&t>0)return;
+      g.clearRect(0,0,400,450);g.globalAlpha=1;g.drawImage(brass.canvas,0,0,400,450);
+      g.save();g.globalCompositeOperation='lighter';
+      const progress=(t*.59+.36)%(nodes+.9);
+      if(progress<nodes){
+        const [x,y]=trace(progress);
+        for(let i=1;i<=17;i++){
+          const [xx,yy]=trace(max(0,progress-i*.021));
+          N.light(g,xx,yy,4,'#ffbc73',.36*(1-i/18));
+        }
+        N.flare(g,x,y,11,'#ffd797',.82);
+      }
+      for(let i=0;i<32;i++){
+        const q=i*2.4+t*(.048+(i%5)*.011);
+        const x=cos(q)*(196+3*sin(i*1.07)),y=sin(q)*(90+7*cos(i*.85));
+        const a=.31+.26*sin(t*1.38+i);
+        N.point(g,200+x*.904+y*.426,211-x*.426+y*.904,i%5?1:1.55,'#ffda92',a);
+      }
+      g.restore();
+    };
+    paint(0);if(!N.reduced)draw=paint;
   }
+  const smallArt='<svg class="corner left" aria-hidden="true"><use href="#paper-corner"/></svg>'+
+    '<svg class="landscape" aria-hidden="true"><use href="#paper-horizon"/></svg>';
   function daily({day=today}={}){
     selectedDay=day;
     if(day===today){write('last',day);$('daily-drop').classList.remove('unread')}
     const first=day>'2026-12-30',later=day<today;
     const [y,m,d]=day.split('-');
     screen('<div class="daily-page">'+header(y+' · '+m+' · '+d,'今天也有一点想你')+
-      '<div class="small-paper"><div class="stamp">'+icon('star')+'<b>22:55</b></div><div class="dear">给玉琼</div><p id="today-text"></p><div class="daily-sign">蔡宇成</div></div>'+
+      '<div class="small-paper">'+smallArt+'<div class="stamp">'+icon('star')+'<b>22:55</b></div><div class="dear">给玉琼</div><p id="today-text"></p><div class="daily-sign">蔡宇成</div></div>'+
       '<div class="turn-page">'+(first?link('previous',icon('arrow')+'前一天'):'')+
       (later?link('current-day','回到今天'):'<span>明天也来拆信呀</span>')+
       (later?link('following','后一天'+icon('arrow')):'')+'</div></div>');
@@ -912,11 +989,36 @@ const Keepsakes=((N,F,audio,D,P)=>{
       $('current-day').onclick=()=>daily();
     }
   }
+  // Use the same wall clock as the full-screen final minute. A second
+  // timer here would drift on background tabs and after replaying the heart.
+  function tickAnniversary(now){
+    const left=max(0,Math.ceil((api.newYear-now)/1000));
+    const future=$('star-future'),arrived=$('star-arrived');
+    if(!future)return;
+    future.hidden=left===0;arrived.hidden=left>0;
+    if(left===0)return;
+    const days=Math.floor(left/86400);
+    const parts=[days,Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60];
+    $('star-days-left').hidden=!days;
+    const fields=$('star-countdown').querySelectorAll('b');
+    parts.forEach((v,i)=>{
+      const text=i?String(v).padStart(2,'0'):String(v),field=fields[i];
+      if(field.textContent===text)return;
+      if(!N.reduced&&field.textContent&&field.animate){
+        field.animate([{opacity:.58,transform:'translateY(-.1em)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'});
+      }
+      field.textContent=text;
+    });
+  }
   function anniversary(){
     screen('<div class="anniversary">'+header('2026.12.31　22:55','相爱的第 32 天')+
       '<div id="star-days"><canvas aria-hidden="true"></canvas><span id="howmany">01</span></div>'+
-      '<div class="stanza"><p>32 天前的这个时候，<br>我拥有了一个特别可爱的女朋友。</p><p>再过 65 分钟，<br>我们就要一起走进新的一年了。</p></div>'+
+      '<div class="stanza"><p>32 天前的这个时候，<br>我拥有了一个特别可爱的女朋友。</p>'+
+      '<p id="star-future">再过 <span id="star-countdown" role="timer" aria-live="off" aria-label="距离北京时间 2027 年元旦零点">'+
+      '<span id="star-days-left"><b></b> 天 </span><b></b> 时 <b></b> 分 <b></b> 秒</span>，<br>我们就要一起走进新的一年了。</p>'+
+      '<p id="star-arrived" hidden>零点的烟花已经盛开，<br>宝宝，我们一起跨年啦。</p></div>'+
       link('day-replay',icon('spark')+'再数一遍')+'</div>');
+    tickAnniversary(Date.now());
     const box=$('star-days'),c=box.querySelector('canvas'),g=c.getContext('2d');
     const colors=['#ffd393','#ffbdbe','#ffede2','#ffe2b8'];
     // Distribute the 32 points by distance along the curve. Uniform angles
@@ -931,6 +1033,20 @@ const Keepsakes=((N,F,audio,D,P)=>{
     }
     const stars=Array.from({length:32},(_,i)=>arc.find(p=>p[3]>=distance*i/32));
     c.width=900;c.height=720;g.scale(2.5,2.5);
+    const dust=Array.from({length:236},(_,i)=>{
+      const [x,y,,s]=arc[(i*599)%960];
+      const u=i*2.39996,dr=rand(1,17)*(i%6?1:1.5);
+      return [x+dr*cos(u),y+dr*sin(u),s/distance*32,u,rand(.37,1.36)];
+    });
+    const pointAt=distanceRatio=>{
+      const d=(distanceRatio%1)*distance;
+      let low=0,high=arc.length-1;
+      while(high>low+1){
+        const m=(low+high)>>1;
+        if(arc[m][3]<=d)low=m;else high=m;
+      }
+      return arc[low];
+    };
     function paint(q){
       const t=N.reduced?12:q;
       g.clearRect(0,0,360,288);g.save();g.globalCompositeOperation='lighter';
@@ -938,13 +1054,38 @@ const Keepsakes=((N,F,audio,D,P)=>{
       const count=String(progress).padStart(2,'0');
       if($('howmany').textContent!==count)$('howmany').textContent=count;
       box.classList.toggle('complete',progress===32);
+      const close=ease((t-5.98)/1.2);
+      N.light(g,180,129,160,'#cf7391',.13*close,117);
+      // Two fine filaments pass behind the number. Leave the centre clear.
+      for(let j=0;j<2;j++){
+        g.strokeStyle=j?'#ffbd85':'#ffd8a0';
+        g.lineWidth=.88;g.globalAlpha=(j?.2:.31)*close;
+        g.beginPath();g.ellipse(180,134,176-j*6,57+j*9,-.235+j*.057,0,TAU);g.stroke();
+      }
+      for(let j=0;j<92;j++){
+        const u=j*2.4+t*.121,rx=174+sin(j*1.84)*6,ry=60+cos(j*2.91)*9;
+        const x=rx*cos(u),y=ry*sin(u);
+        const a=close*(.3+.25*cos(j*3.1+t*1.54));
+        const px=180+x*.979+y*.204,py=134-x*.204+y*.979;
+        if(j%17===0)N.flare(g,px,py,9,'#ffbe70',a*1.5);
+        else N.point(g,px,py,.86,'#ffe1ab',a);
+      }
+      const tip=min(1,t/6.272);
+      g.beginPath();g.moveTo(arc[0][0],arc[0][1]);
+      for(let j=2;j<arc.length&&arc[j][3]<=tip*distance;j+=2)g.lineTo(arc[j][0],arc[j][1]);
+      g.lineWidth=3;g.strokeStyle='#ff976a';g.globalAlpha=.134;g.stroke();
+      g.lineWidth=.9;g.strokeStyle='#ffce88';g.globalAlpha=.75;g.stroke();
+      for(const [x,y,s,u,w] of dust){
+        const a=ease((t-s*.196+.13)/.8)*(.44+.42*sin(u+t*1.93));
+        if(a>.05)N.point(g,x+sin(u+t)*1.6,y+cos(u+t*.73)*1.5,w,'#ffd99c',a);
+      }
+      const [x,y]=pointAt(t<6.272?tip:(t-6.272)*.085);
+      N.flare(g,x,y,17,'#ffbb69',1-.33*close);
       for(let i=0;i<32;i++){
         const [x,y,angle]=stars[i],delay=t-i*.196;
         const op=ease((delay+.5)/.9);
         const floating=1-ease((delay+.62)/.84);
         const xx=x+floating*94*sin(angle+1.1),yy=y-floating*75*cos(angle);
-        const old=stars[(i+31)%32];
-        if(i!==0||progress===32)N.drawPath(g,[[old[0],old[1]],[xx,yy]],op*.43,.8,'#ffb173');
         N.light(g,x,y,13,'#ffce95',.075);
         if(!op)continue;
         const r=(i%4===0?20:13)+3.2*sin(t*2.6+i*1.54);
@@ -954,7 +1095,8 @@ const Keepsakes=((N,F,audio,D,P)=>{
       }
       g.restore();
     }
-    draw=paint;paint(0);
+    if(!N.reduced)draw=paint;
+    paint(0);
     $('day-replay').onclick=()=>visit('anniversary');
   }
   function pulse({held=false}={}){
@@ -1282,7 +1424,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
     if(D.dateOf(Date.now())<record.until)return;
     mode('bottle','许愿瓶');container.dataset.mode='letter';
     screen('<div class="future">'+header(record.date.replaceAll('-',' · '),'那天许下的愿望')+
-      '<div class="small-paper"><p class="future-quote" id="unsealed"></p><div class="dear">致未来的邰玉琼</div>'+
+      '<div class="small-paper">'+smallArt+'<p class="future-quote" id="unsealed"></p><div class="dear">致未来的邰玉琼</div>'+
       '<p>如果现在的你，正靠在我怀里看这封信，那么恭喜当初那个隔着屏幕想你的我，终于如愿以偿了。</p>'+
       '<p>如果还隔着一段路，那就先隔着屏幕抱紧你。那张去见你的车票，我一直好好收着。</p>'+
       '<div class="daily-sign">蔡宇成</div></div>'+
