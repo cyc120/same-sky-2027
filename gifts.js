@@ -1055,6 +1055,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
     }
     const nodes=constellation.length-1;
     const trace=progress=>{
+      if(progress<=0)return constellation[0];
       if(progress>=nodes)return constellation[nodes];
       const j=Math.floor(progress),u=progress-j;
       const [x,y]=constellation[j],[a,b]=constellation[j+1];
@@ -1075,7 +1076,9 @@ const Keepsakes=((N,F,audio,D,P)=>{
         const [x,y]=trace(progress);
         const length=min(Math.abs(progress-approach),.52);
         for(let i=1;i<=22;i++){
-          const [xx,yy]=trace(progress-Math.sign(span)*length*i/22);
+          // Form the fraction first so the last sample is exactly at
+          // the start, even for a trail that is only a few pixels long.
+          const [xx,yy]=trace(progress-Math.sign(span)*length*(i/22));
           N.light(g,xx,yy,5,'#ffbc73',.44*(1-i/23));
         }
         N.flare(g,x,y,moving?24:15,'#ffd797',.94);
