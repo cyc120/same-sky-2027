@@ -10,13 +10,13 @@
   <title>隔着山海，和你看同一场烟花 · 致邰玉琼</title>
   <link rel="icon" href="assets/star.svg">
   <link rel="stylesheet" href="style.css?v=1231d">
-  <link rel="stylesheet" href="evening.css?v=1231d">
+  <link rel="stylesheet" href="evening.css?v=1231e">
   <link rel="stylesheet" href="first.css?v=1231">
   <script src="night.js?v=1231d" defer fetchpriority="high"></script>
   <script src="pyro.js?v=1231d" defer fetchpriority="high"></script>
   <script src="sound.js?v=1231" defer fetchpriority="high"></script>
-  <script src="story.js?v=1231d" defer fetchpriority="high"></script>
-  <script src="gifts.js?v=1231d" defer></script>
+  <script src="story.js?v=1231e" defer fetchpriority="high"></script>
+  <script src="gifts.js?v=1231e" defer></script>
 </head>
 <body data-scene="cover">
   <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -239,6 +239,7 @@
     <section id="show" class="scene" hidden aria-label="隔着山海，和你看同一场烟花">
       <div id="subtitle" aria-live="polite"></div>
       <button class="name" id="sky-name" aria-label="邰玉琼" hidden></button>
+      <div id="sky-trail" class="trail" aria-live="polite" aria-atomic="true"></div>
       <div id="freedom" hidden>
         <p>轻触夜空，再放一朵烟花</p>
         <button class="gilt" id="read">读一读我的情书 <svg><use href="#next"/></svg></button>
@@ -296,6 +297,7 @@
     <button id="extra-back" aria-label="返回星图"><svg><use href="#next"/></svg>星图</button>
     <button id="extra-close" aria-label="回到刚才的画面"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M5 19 19 5" stroke="currentColor" stroke-width="1.35" fill="none"/></svg></button>
     <div id="extra-scroll"><div id="gift"></div></div>
+    <div id="star-trail" class="trail" aria-live="polite" aria-atomic="true"></div>
   </aside>
   <div id="whisper" role="status" aria-live="polite"></div>
   <div id="curtain" aria-hidden="true"></div>

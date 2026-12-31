@@ -241,6 +241,7 @@
     if(!midnightSeen&&((left>0&&left<=60000)||(left<=0&&lastMinute))&&!counting){
       counting=true;
       if(phase!=='show')rememberPage();
+      extras?.interrupt();
       $('curtain').hidden=true;
       immediate('countdown');
     }
@@ -396,7 +397,6 @@
   function beginFilm(options){
     free=false;
     sharedFilm=!!options.shared;
-    if(sharedFilm)extras?.mark('midnight');
     F.start({...options,finish:()=>{
       free=true;
       $('freedom').hidden=false;
@@ -404,6 +404,7 @@
       $('rewind').textContent=bookmark?.label||'从拆信开始';
       $('rewind').hidden=!bookmark&&hasVisitedIntro;
       $('subtitle').textContent='';$('sky-name').hidden=true;
+      if(sharedFilm)extras?.filmDone();
     }});
   }
   function playShow(options){

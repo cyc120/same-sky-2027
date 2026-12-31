@@ -682,12 +682,22 @@ const Keepsakes=((N,F,audio,D,P)=>{
   const {$,clamp,TAU,rand,ease}=N;
   const root=document.body,container=$('extra'),holder=$('gift'),scroll=$('extra-scroll');
   const {min,max,sin,cos,PI,round}=Math;
+  // The line on the chart, the next stop and its preview share one order.
   const sky=[
-    ['daily','今日小信',15,9],['mist','雾窗',47,15],['pulse','心跳星',81,7],
-    ['anniversary','第 32 天',85,35],['midnight','零点烟花',51,41],['kiss','偷亲一下',15,34],
-    ['ticket','见面车票',27,61],['bottle','许愿瓶',68,61],
-    ['coupons','偏爱券',83,84],['renew','恋爱续约',49,88],['night','晚安吻',15,83]
+    ['daily','今日小信',15,9,'拆开我今天写给你的几句话。'],
+    ['mist','雾窗',47,15,'趁雾还没散，看看我写了什么。'],
+    ['pulse','心跳星',81,7,'按住那颗星，听听我有多想你。'],
+    ['anniversary','第 32 天',85,35,'陪我把那三十二颗星，数成一颗心。'],
+    ['midnight','零点烟花',51,41,'隔着两扇窗，一起抬头吧。'],
+    ['kiss','偷亲一下',15,34,'先闭上眼睛，借我一秒钟。'],
+    ['ticket','见面车票',27,61,'车票背面，藏着见面时的小约定。'],
+    ['bottle','许愿瓶',68,61,'把愿望装进瓶里，寄给以后的我们。'],
+    ['coupons','偏爱券',83,84,'摘一颗星，见面时找我兑现。'],
+    ['renew','恋爱续约',49,88,'新的一年，想再问你一次。'],
+    ['night','晚安吻',15,83,'睡前，还有件小事想拜托你。']
   ];
+  const indexOf=id=>sky.findIndex(([key])=>key===id);
+  const trail=$('star-trail'),skyTrail=$('sky-trail');
   const icons={star:'spark-heart',spark:'spark',letter:'love-letter',arrow:'next',kiss:'rouge',heart:'heart',snow:'snow'};
   const icon=(key='star')=>'<svg aria-hidden="true"><use href="#'+icons[key]+'"/></svg>';
   const header=(over,title)=>'<div class="miniature">'+icon('spark')+over+icon('spark')+'</div><h2 class="script-heading">'+title+'</h2>';
@@ -720,13 +730,40 @@ const Keepsakes=((N,F,audio,D,P)=>{
     try{localStorage.removeItem(prefix+key)}catch{}
   }
   const known=new Set([].concat(read('lit',[])).filter(k=>sky.some(([id])=>id===k)));
-  function mark(id){if(id!=='atlas'&&!known.has(id)){known.add(id);write('lit',[...known])}}
+  const full=()=>known.size===sky.length;
+  function remember(id){
+    if(id&&read('trail')!==id)write('trail',id);
+  }
+  function resume(){
+    const saved=read('trail');
+    if(indexOf(saved)>=0&&(!known.has(saved)||full()))return saved;
+    return (sky.find(([id])=>!known.has(id))||sky[0])[0];
+  }
+  // Follow the line past already-lit stars. Only wrap to missed ones at the
+  // end. A second journey keeps the album, wishes and all eleven lights.
+  function following(id,replay){
+    const next=indexOf(id)+1;
+    if(replay)return sky[next]?.[0]||'atlas';
+    const missing=([k])=>k!==id&&!known.has(k);
+    return (sky.slice(next).find(missing)||sky.find(missing))?.[0]||'atlas';
+  }
+  function mark(id){
+    if(known.has(id)||indexOf(id)<0)return;
+    known.add(id);write('lit',[...known]);
+    if(full())forget('trail');
+    else remember(following(id,false));
+  }
   let api,view='',today='',firstFocus=null,seen32=false,waiting32=false,asked=false,kissed=false;
   let draw=null,clean=null,started=0,cycle=0,autoAt=Infinity,selectedDay='',draft='',draftDay='';
   let temporaryWish=false,latestMist=-1,returnMode='',holdStar=false,lastStoryFocus=false;
-  let cardDepth=0;
+  let cardDepth=0,prompt=null,replay=false,interrupted=null,openSky=false;
   const canVisit=()=>api.canOpen()&&!['match','countdown','hug'].includes(N.scene);
-  function screen(html){
+  function resetPrompt(room=false){
+    prompt=null;trail.replaceChildren();
+    container.classList.toggle('with-trail',room);
+  }
+  function screen(html,room=true){
+    resetPrompt(room);
     holder.innerHTML=html;
     scroll.scrollTop=0;
     holder.classList.remove('show-gift');void holder.offsetWidth;
@@ -735,6 +772,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
   function clear(){
     draw=null;closePrint=()=>{};
     clean?.();clean=null;
+    resetPrompt();
     holder.replaceChildren();
     container.className='';returnMode='';
     $('extra-back').innerHTML='<svg><use href="#next"/></svg>星图';
@@ -748,12 +786,19 @@ const Keepsakes=((N,F,audio,D,P)=>{
     container.hidden=true;delete root.dataset.gift;
     $('story').removeAttribute('inert');$('starmap').removeAttribute('inert');
     $('story').removeAttribute('aria-hidden');
+    if(!changing&&openSky&&N.scene==='show'){
+      const focused=skyTrail.contains(firstFocus);
+      const next=full()?'atlas':resume();
+      guide(skyTrail,'',next,next==='atlas'?'点亮了':'接着走');
+      if(focused)firstFocus=skyTrail.firstElementChild;
+    }
     if(!changing&&lastStoryFocus&&firstFocus?.isConnected)firstFocus.focus({preventScroll:true});
     firstFocus=null;
     if(!changing&&N.scene==='ending')autoAt=N.t+5;
   }
   function enter(id){
     autoAt=id==='ending'?N.t+11:Infinity;
+    skyTrail.replaceChildren();openSky=false;
   }
   function rememberFocus(){
     firstFocus=document.activeElement;
@@ -764,6 +809,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
   }
   function visit(id,params={}){
     if(!render[id]||!canVisit())return;
+    const same=id===view;
     if(!view){
       container.hidden=false;
       rememberFocus();
@@ -774,7 +820,10 @@ const Keepsakes=((N,F,audio,D,P)=>{
     root.dataset.gift=view;
     container.setAttribute('aria-label',sky.find(([key])=>key===view)?.[1]||'写给玉琼的星图');
     $('extra-back').hidden=id==='atlas';
-    if(!['midnight','pulse','mist','night','renew'].includes(id))mark(id);
+    if(id!=='atlas'){
+      if(!same)replay=full();
+      if(replay||!known.has(id))remember(id);
+    }
     if(id==='anniversary'&&Date.now()>=api.newYear-3900000){seen32=true;waiting32=false}
     if(id==='night')kissed=true;
     if(id==='renew')asked=true;
@@ -792,6 +841,60 @@ const Keepsakes=((N,F,audio,D,P)=>{
     returnMode=name;
     $('extra-back').innerHTML=icon('arrow')+label;
     $('extra-back').setAttribute('aria-label','返回'+label);
+  }
+  function guide(host,from,to,label,options={}){
+    const end=to==='atlas';
+    const star=sky[indexOf(to)];
+    const name=end?(full()?'整片星空':'星图'):star[1];
+    const preview=end?(full()?'十一颗星，说的都是我爱你。':'想回来的时候，我就在这里。'):star[4];
+    const button=document.createElement('button');
+    button.className='trail-link';button.dataset.next=to;
+    const hint=options.writing&&draft.trim()?'刚才写的那几句，我替你留着呢。':preview;
+    button.innerHTML='<span class="trail-line"><i>'+icon()+'</i><span>'+label+'</span>'+
+      '<b>'+name+'</b>'+icon('arrow')+'</span><span class="trail-preview">'+hint+'</span>';
+    button.setAttribute('aria-label',label+'，'+name+'。'+hint);
+    button.onclick=()=>{
+      if(!canVisit()||!button.isConnected)return;
+      if(!end)remember(to);
+      if(!from||end||N.reduced)visit(to,options);
+      else visit('atlas',{from,to});
+    };
+    host.replaceChildren(button);
+  }
+  // Count an interaction when it succeeds, but give the reply time to
+  // land. Text-only stops wait for their reveal before becoming lit.
+  function completed(delay=0,mode='action'){
+    if(mode==='action')mark(view);
+    prompt={at:N.t+(N.reduced?min(.35,delay):delay),mode};
+  }
+  function offer(){
+    const {mode}=prompt;prompt=null;
+    if(mode==='read')mark(view);
+    const to=following(view,replay);
+    const label=to==='atlas'?'回到':mode==='later'?'先去看看':
+      indexOf(to)<indexOf(view)?'还没点亮':'下一颗星';
+    if(replay&&mode!=='later'){
+      if(to==='atlas')forget('trail');else remember(to);
+    }
+    guide(trail,view,to,label);
+  }
+  // The full-screen premiere can interrupt a gift at 23:59. Keep the
+  // star cursor independent from the letter's bookmark and local draft.
+  function interrupt(){
+    const writing=container.dataset.mode==='writing';
+    const current=view&&view!=='atlas'&&(!known.has(view)||writing);
+    const id=current?view:view&&view!=='midnight'?resume():'';
+    interrupted=id&&id!=='midnight'?{id,writing,current}:null;
+  }
+  function filmDone(){
+    const again=full();
+    mark('midnight');openSky=true;
+    const to=interrupted?.id||following('midnight',again);
+    if(to!=='atlas')remember(to);
+    const label=interrupted?(interrupted.current?'回到刚才的':'接着走'):
+      to==='atlas'?'回到':indexOf(to)<indexOf('midnight')?'还没点亮':'下一颗星';
+    guide(skyTrail,interrupted?'':'midnight',to,label,interrupted||{});
+    interrupted=null;
   }
   function calendar(now){
     if(view==='anniversary')tickAnniversary(now);
@@ -819,6 +922,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
   }
   function frame(t,dt){
     if(view)draw?.(t-started,dt);
+    if(prompt&&t>=prompt.at&&returnMode!=='print')offer();
   }
   function idle(){
     if(view||N.scene!=='ending'||!canVisit()||N.t<autoAt)return;
@@ -894,7 +998,10 @@ const Keepsakes=((N,F,audio,D,P)=>{
       viewport.addEventListener('resize',fit);fit();
     }
   }
-  function atlas(){
+  function atlas({from='',to=resume()}={}){
+    const destination=indexOf(to),origin=indexOf(from);
+    const moving=origin>=0&&destination!==origin;
+    const rest=full()&&!read('trail');
     const paths=sky.map(([,label,x,y],i)=>(i===0?'M':'L')+x+' '+y).join(' ');
     const constellation=sky.map(([id,,x,y])=>[x*4,y*4.5,known.has(id)]);
     const etched=constellation.map(([x,y,found],i)=>{
@@ -903,13 +1010,18 @@ const Keepsakes=((N,F,audio,D,P)=>{
       return 'M'+u+' '+v+'L'+x+' '+y;
     }).join(' ');
     screen('<div class="atlas-wrap">'+header('2 0 2 7','给玉琼的星图')+
-      '<p class="hint">轻点星星，拆开一份想念</p><div class="constellation">'+
+      '<p class="count">'+(full()?'十一颗星，说的都是我爱你。':'轻点星星　·　已点亮 '+known.size+' / '+sky.length)+'</p><div class="constellation">'+
       '<svg aria-hidden="true" class="orbit" viewBox="0 0 100 100" preserveAspectRatio="none">'+
       '<path class="guide" d="'+paths+'"/>'+
       '<path class="guide faint" d="M47 15L51 41L27 61M68 61L85 35M27 61L49 88L68 61"/></svg>'+
       '<canvas class="skychart" aria-hidden="true"></canvas>'+
-      sky.map(([id,name,x,y],i)=>'<button class="node '+(known.has(id)?'found':'')+'" data-gift="'+id+'" aria-label="'+name+(known.has(id)?'，已点亮':'')+'" style="left:'+x+'%;top:'+y+'%;--delay:'+(-i*.72)+'s"><i>'+icon()+'</i><span>'+name+'</span></button>').join('')+
-      '</div><p class="count">'+(known.size===sky.length?'十一颗星，说的都是我爱你。':'已点亮　'+known.size+'   /   11')+'</p></div>');
+      sky.map(([id,name,x,y],i)=>'<button class="node '+(known.has(id)?'found':'')+
+        (id===to?' beacon" aria-current="step':'')+'" data-gift="'+id+'" aria-label="'+
+        (id===to?'跟着星光，':'')+name+(known.has(id)?'，已点亮':'')+
+        '" style="left:'+x+'%;top:'+y+'%;--delay:'+(-i*.72)+'s"><i>'+icon()+'</i><span>'+name+'</span></button>').join('')+
+      '</div></div>');
+    container.classList.toggle('crossing',moving);
+    guide(trail,'',to,moving?'下一颗星':rest?'再走一遍':!known.size&&!destination?'第一颗星':'接着走');
     const map=holder.querySelector('.skychart');
     map.width=800;map.height=900;
     const g=map.getContext('2d');g.scale(2,2);
@@ -943,22 +1055,39 @@ const Keepsakes=((N,F,audio,D,P)=>{
     }
     const nodes=constellation.length-1;
     const trace=progress=>{
+      if(progress>=nodes)return constellation[nodes];
       const j=Math.floor(progress),u=progress-j;
       const [x,y]=constellation[j],[a,b]=constellation[j+1];
       return [x+(a-x)*u,y+(b-y)*u];
     };
+    // During a hand-off the star follows the exact polyline on the chart.
+    // No timeout survives a detour, a close, or the real countdown.
+    const approach=moving?origin:rest?nodes:destination&&known.has(sky[destination-1][0])?destination-1:destination;
+    const span=destination-approach;
+    const travel=.86+.105*min(5,Math.abs(span));
     const paint=t=>{
       if(N.reduced&&t>0)return;
+      if(moving&&t>travel+.42){visit(to);return}
       g.clearRect(0,0,400,450);g.globalAlpha=1;g.drawImage(brass.canvas,0,0,400,450);
       g.save();g.globalCompositeOperation='lighter';
-      const progress=(t*.59+.36)%(nodes+.9);
-      if(progress<nodes){
+      const progress=approach+span*ease(moving?(t-.13)/travel:rest?t/5.4:(t%3.36)/2.28);
+      if(span&&progress!==destination){
         const [x,y]=trace(progress);
-        for(let i=1;i<=17;i++){
-          const [xx,yy]=trace(max(0,progress-i*.021));
-          N.light(g,xx,yy,4,'#ffbc73',.36*(1-i/18));
+        const length=min(Math.abs(progress-approach),.52);
+        for(let i=1;i<=22;i++){
+          const [xx,yy]=trace(progress-Math.sign(span)*length*i/22);
+          N.light(g,xx,yy,5,'#ffbc73',.44*(1-i/23));
         }
-        N.flare(g,x,y,11,'#ffd797',.82);
+        N.flare(g,x,y,moving?24:15,'#ffd797',.94);
+      }
+      const [targetX,targetY]=constellation[destination];
+      const shine=moving?ease((t-travel+.16)/.32):.62+.19*sin(t*2.2);
+      N.light(g,targetX,targetY,53,'#ffbb67',shine*.52);
+      for(let j=0;j<14;j++){
+        const u=t*.58+j*2.4,r=27+6*sin(4.1*j+t*1.5);
+        const x=targetX+r*cos(u),y=targetY+r*sin(u);
+        if(j%6)N.point(g,x,y,.85,'#ffd590',shine*.78);
+        else N.flare(g,x,y,6,'#ffdc97',shine);
       }
       for(let i=0;i<32;i++){
         const q=i*2.4+t*(.048+(i%5)*.011);
@@ -983,6 +1112,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       (later?link('current-day','回到今天'):'<span>明天也来拆信呀</span>')+
       (later?link('following','后一天'+icon('arrow')):'')+'</div></div>');
     $('today-text').textContent=D.read(day);
+    completed(2.45,'read');
     if(first)$('previous').onclick=()=>daily({day:D.next(day,-1)});
     if(later){
       $('following').onclick=()=>daily({day:D.next(day)});
@@ -1019,6 +1149,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       '<p id="star-arrived" hidden>零点的烟花已经盛开，<br>宝宝，我们一起跨年啦。</p></div>'+
       link('day-replay',icon('spark')+'再数一遍')+'</div>');
     tickAnniversary(Date.now());
+    completed(7.18,'read');
     const box=$('star-days'),c=box.querySelector('canvas'),g=c.getContext('2d');
     const colors=['#ffd393','#ffbdbe','#ffede2','#ffe2b8'];
     // Distribute the 32 points by distance along the curve. Uniform angles
@@ -1126,7 +1257,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
         node.classList.remove('pulse-on');void node.offsetWidth;node.classList.add('pulse-on');
       }
       if(!met&&amount>=1){
-        met=true;mark('pulse');node.classList.add('met');
+        met=true;completed(1.52);node.classList.add('met');
         $('pulse-caption').innerHTML='<p>听见了吗？<br>这是某个叫蔡宇成的笨蛋，<br>想你的时候，心跳的声音。</p>';
         N.scatter(N.W*.5,N.H*.45,98,.67,true);
       }
@@ -1139,7 +1270,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       '<div class="twin-sky">'+icon()+icon()+'<i></i></div>'+
       '<div class="stanza"><p>两座城市，两扇窗。<br>等北京的钟声敲响，<br>我们一起抬头，好不好？</p></div>'+
       '<p class="hint">'+(left>0?'12 月 31 日 23:59，保持页面打开':'隔着山海，也曾有过同一片光')+'</p>'+
-      pill('twin-play',text)+'</div>');
+      pill('twin-play',text)+'</div>',false);
     $('twin-play').onclick=()=>{dismiss(true);api.show()};
   }
   function kiss(){
@@ -1148,6 +1279,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       link('once-more','再亲一下')+'</div>');
     $('kiss-again').onclick=$('once-more').onclick=()=>visit('kiss');
     audio.heartbeat(.68);N.hearts(N.W/2,N.H*.38);
+    completed(3.1,'read');
   }
   // Frost is an alpha mask with physically separate droplets. Coverage is
   // measured on a small grid so repeatedly rubbing one spot cannot finish it.
@@ -1204,7 +1336,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
     g.globalCompositeOperation='destination-out';
     function finish(){
       if(finished)return;
-      finished=true;last=null;mark('mist');
+      finished=true;last=null;completed(1.75);
       canvas.parentElement.classList.add('clear-window');
       $('mist-hint').textContent='这一次，换你写在我手心里。';
       $('mist-reveal').hidden=true;$('mist-again').hidden=false;
@@ -1267,9 +1399,11 @@ const Keepsakes=((N,F,audio,D,P)=>{
     });
     const done=document.createElement('button');done.className='gilt';done.textContent='收好啦';done.id='saved';
     save.append(done);previous.hidden=true;holder.append(save);
+    container.classList.add('printing');
     mode('print','返回');scroll.scrollTop=0;
     closePrint=()=>{
       save.remove();previous.hidden=false;returnMode=prev;
+      container.classList.remove('printing');
       $('extra-back').innerHTML=priorLabel;$('extra-back').setAttribute('aria-label',priorA11y);
       scroll.scrollTop=offset;closePrint=()=>{};
     };
@@ -1296,6 +1430,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       const back=$('flip-ticket').classList.toggle('flipped');
       $('flip-ticket').setAttribute('aria-label',back?'翻回车票正面':'翻到车票背面');
       $('side-hint').textContent=back?'轻触翻回正面':'轻触车票，背面还有一句话';
+      if(back&&!trail.childElementCount&&!prompt)completed(1.32);
     };
     $('save-ticket').onclick=()=>saveImage(prints,'去见你的车票');
   }
@@ -1333,6 +1468,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
     $('prior-coupon').disabled=$('next-coupon').disabled=got.length===1;
     if(!await printsReady())return;
     const img=P.coupon(id);put('coupon',img);
+    completed(drawn?1.47:.96);
     $('prior-coupon').onclick=()=>visit('coupons',{index:(i+got.length-1)%got.length});
     $('next-coupon').onclick=()=>visit('coupons',{index:(i+1)%got.length});
     $('save-coupon').onclick=()=>saveImage([img],P.models[id][0]);
@@ -1364,15 +1500,17 @@ const Keepsakes=((N,F,audio,D,P)=>{
     if(!r||!validDate(r.date)||!validDate(r.until)||typeof r.note!=='string'||Array.from(r.note).length>90)return null;
     return r;
   }
-  function bottle(){
+  function bottle({writing=false}={}){
     const record=retrieve();
     if(!record){
+      if(writing)return writeWish();
       container.dataset.mode='lake';
       screen('<div class="bottle-page">'+header('寄给未来的我们','湖面上漂来一封信')+
         '<button class="bottle-tap" id="bottle-touch" aria-label="拾起许愿瓶">'+bottleArt+'</button>'+
         '<p class="stanza">我给以后的我们写了几句话。<br>想把你的愿望也装进去。</p>'+
-        pill('make-wish','写下我的愿望')+'</div>');
+        '<div class="actions">'+pill('make-wish','写下我的愿望')+link('wish-later','下次再许愿')+'</div></div>');
       $('make-wish').onclick=$('bottle-touch').onclick=writeWish;
+      $('wish-later').onclick=()=>completed(0,'later');
       return;
     }
     const ready=today>=record.until;
@@ -1387,6 +1525,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
     $('seal-save').onclick=async()=>{if(await printsReady())saveImage([P.wish(record,false)],'漂流瓶')};
     $('wish-backup').onclick=async()=>{if(await printsReady())saveImage([P.wish(record,true)],'我的愿望')};
     if(!ready&&!temporaryWish)$('wish-backup').hidden=true;
+    if(!ready)completed(1.42);
   }
   function writeWish(){
     container.dataset.mode='writing';mode('bottle','许愿瓶');
@@ -1397,7 +1536,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       '<span id="wish-size"></span><label for="wish-day">哪天再打开？</label>'+
       '<input id="wish-day" type="date" required><p class="date-hint">按北京时间，到那天回来拆信。</p></form>'+
       '<p class="privacy-note">愿望只存在当前浏览器，不会发给别人。<br>更换设备或清理数据后，可能找不到它。</p>'+
-      '<p id="wish-error" role="alert"></p>'+pill('seal-wish','封好，寄往未来')+'</div>');
+      '<p id="wish-error" role="alert"></p>'+pill('seal-wish','封好，寄往未来')+'</div>',false);
     const input=$('wish-text'),date=$('wish-day'),counter=$('wish-size');
     date.min=tomorrow;date.max='9999-12-31';
     date.value=draftDay&&draftDay>=tomorrow?draftDay:today<'2027-01-01'?'2027-01-01':D.next(today,30);
@@ -1430,6 +1569,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       '<div class="daily-sign">蔡宇成</div></div>'+
       '<div class="actions">'+link('wish-new','再许一个愿')+pill('wish-keep','保存愿望')+'</div><p class="privacy-note" id="wish-confirm"></p></div>');
     $('unsealed').textContent=record.note;
+    completed(2.45,'read');
     $('wish-keep').onclick=async()=>{if(await printsReady())saveImage([P.wish(record,true)],'许过的愿望')};
     $('wish-new').onclick=()=>{
       $('wish-confirm').textContent='这会清掉上一个愿望，记得先保存。';
@@ -1451,11 +1591,13 @@ const Keepsakes=((N,F,audio,D,P)=>{
     button.onclick=()=>{
       const offsets=[[.77,.09],[.71,.86],[.24,.85],[.29,.08],[.76,.48]];
       const [x,y]=offsets[i%offsets.length];
-      const parent=button.parentElement.getBoundingClientRect();
-      const mx=button.offsetWidth/2+2,my=button.offsetHeight/2+2;
-      button.style.left=clamp(x*parent.width,mx,parent.width-mx)+'px';
-      button.style.top=clamp(y*parent.height,my,parent.height-my)+'px';
+      // Percentages survive a rotation. Keep the full touch target in
+      // the play area when an answer is longer than the available margin.
+      const inside=(p,r)=>'clamp('+r+'px,'+(p*100)+'%,calc(100% - '+r+'px))';
+      button.style.left=inside(x,button.offsetWidth/2+2);
+      button.style.top=inside(y,button.offsetHeight/2+2);
       $('tease').textContent=replies[i%replies.length];i++;
+      if(i===1)completed(.86,'later');
       if(i===replies.length){
         button.textContent='晚点再说';
         button.onclick=()=>dismiss();
@@ -1474,6 +1616,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
       link('home-together','一起回到湖边 '+icon('arrow'))+'</div>');
     if(!await printsReady())return;
     const item=P.certificate();put('certificate',item);
+    completed(celebrate?2.24:1.19);
     $('cert-save').onclick=()=>saveImage([item],'恋爱续约证书');
     $('renew-again').onclick=()=>visit('renew',{again:true});
     $('home-together').onclick=()=>{dismiss();if(!kissed)autoAt=N.t+3.4};
@@ -1515,6 +1658,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
         else{
           $('little-kiss').hidden=true;$('good-sleep').hidden=false;
           container.classList.add('afterglow');draw=null;
+          completed(4.66);
         }
         return;
       }
@@ -1524,7 +1668,7 @@ const Keepsakes=((N,F,audio,D,P)=>{
     };
   }
   const render={atlas,daily,mist,pulse,anniversary,midnight,kiss,ticket,bottle,coupons,renew,night};
-  return {init,calendar,frame,idle,mark,enter,dismiss,get active(){return !!view}};
+  return {init,calendar,frame,idle,interrupt,filmDone,enter,dismiss,get active(){return !!view}};
 })(Night,Fireworks,Soundtrack,DailyLetters,Stationery);
 
 return Keepsakes;
